@@ -13,7 +13,7 @@ export function AuthCard({
   footer: ReactNode;
 }) {
   return (
-    <main id="main" className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
+    <main id="main" className="safe-top flex flex-1 items-center justify-center bg-zinc-50 px-4 py-12">
       <div className="w-full max-w-sm">
         <Link href="/" className="mb-8 block text-center text-sm font-semibold text-emerald-700">
           Expense Tracker

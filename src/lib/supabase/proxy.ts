@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
 /** หน้าที่เข้าได้โดยไม่ต้อง login */
-const PUBLIC_PATHS = ["/login", "/signup", "/auth"];
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/offline"];
 /**
  * API: ไม่ redirect ไปหน้า login (ผู้เรียกเป็นโค้ด/ดาวน์โหลด ไม่ใช่คนดูหน้าเว็บ)
  * Route Handler ต้องตรวจสิทธิ์เองและตอบ 401 — proxy แค่ refresh session ให้

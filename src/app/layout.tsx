@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
 
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
+
 import "./globals.css";
+import { THEME_COLOR } from "./manifest";
 
 // ฟอนต์ที่มีอักษรไทย (และละติน) — โหลดผ่าน next/font จึง self-host ไม่เรียก Google ตอนใช้งาน
 const notoSansThai = Noto_Sans_Thai({
@@ -19,11 +22,24 @@ export const metadata: Metadata = {
   applicationName: "Expense Tracker",
   // ข้อมูลส่วนตัวหลัง login — ไม่ต้องให้ search engine เก็บ
   robots: { index: false, follow: false },
+  // iOS: เปิดจากหน้าโฮมแบบเต็มจอ (ไม่มีแถบ Safari)
+  // statusBarStyle "default" = แถบสถานะพื้นขาวตัวอักษรดำ เนื้อหาไม่ลอดใต้แถบสถานะ (เข้ากับ navbar สีขาว)
+  appleWebApp: {
+    capable: true,
+    title: "รายรับรายจ่าย",
+    statusBarStyle: "default",
+  },
+  formatDetection: { telephone: false },
+  // ไอคอน: Next ใส่ <link> ให้อัตโนมัติจาก src/app/icon.svg และ src/app/apple-icon.png
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: THEME_COLOR,
   colorScheme: "light",
+  width: "device-width",
+  initialScale: 1,
+  // ใช้พื้นที่เต็มจอรวมรอยบาก — ระยะ safe area จัดการใน globals.css / navbar ด้วย env(safe-area-inset-*)
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -37,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           ข้ามไปยังเนื้อหาหลัก
         </a>
         {children}
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

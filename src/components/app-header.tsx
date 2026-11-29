@@ -19,7 +19,7 @@ async function UserEmail({ className = "" }: { className?: string }) {
 
 export function AppHeader() {
   return (
-    <header className="relative border-b border-zinc-200 bg-white">
+    <header className="safe-top relative border-b border-zinc-200 bg-white">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         {/* ซ้าย: ชื่อแอป + เมนู */}
         <div className="flex min-w-0 items-center gap-6">

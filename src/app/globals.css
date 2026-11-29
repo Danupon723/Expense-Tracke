@@ -12,6 +12,19 @@
 body {
   background: var(--color-zinc-50);
   color: var(--color-zinc-900);
+  /*
+   * viewport-fit=cover → เนื้อหาขยายเต็มจอรวมรอยบาก/แถบ home ของ iPhone
+   * เว้นระยะซ้าย/ขวา (แนวนอน) และล่าง (แถบ home) — ด้านบนเว้นที่ navbar (.safe-top)
+   * env() เป็น 0 บนอุปกรณ์ที่ไม่มีรอยบาก
+   */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ส่วนบนสุดของหน้า (navbar) — ไม่ให้ชนแถบสถานะ/รอยบาก */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
 }
 
 /* focus ที่มองเห็นได้ชัดสำหรับผู้ใช้คีย์บอร์ด (input มี ring ของตัวเองอยู่แล้ว) */

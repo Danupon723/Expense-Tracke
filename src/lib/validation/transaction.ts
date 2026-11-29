@@ -1,0 +1,92 @@
+import { z } from "zod";
+
+export const TRANSACTION_TYPES = ["income", "expense"] as const;
+export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+
+export const MAX_AMOUNT = 9_999_999_999.99; // ตรงกับ numeric(12,2)
+export const MAX_NOTE_LENGTH = 500; // ตรงกับ check ใน 001_init.sql
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const AMOUNT = /^\d+(\.\d{1,2})?$/;
+
+function isRealDate(value: string) {
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** ค่าว่าง / null จาก FormData → undefined */
+const emptyToUndefined = (v: unknown) =>
+  v === null || (typeof v === "string" && v.trim() === "") ? undefined : v;
+
+/**
+ * schema ข้อมูลรายการจากฟอร์ม (รับเป็น string จาก FormData)
+ * ใช้ตรวจฝั่ง server ใน Server Actions
+ */
+export const transactionInputSchema = z.object({
+  type: z.enum(TRANSACTION_TYPES, { error: "กรุณาเลือกประเภท" }),
+
+  amount: z.preprocess(
+    emptyToUndefined,
+    z
+      .string({ error: "กรุณากรอกจำนวนเงิน" })
+      .trim()
+      .transform((s) => s.replace(/,/g, "")) // รับ "1,234.50" ได้
+      .refine((s) => AMOUNT.test(s), {
+        error: "จำนวนเงินต้องเป็นตัวเลข และมีทศนิยมไม่เกิน 2 ตำแหน่ง",
+      })
+      .transform(Number)
+      .refine((n) => n > 0, { error: "จำนวนเงินต้องมากกว่า 0" })
+      .refine((n) => n <= MAX_AMOUNT, { error: "จำนวนเงินมากเกินไป" }),
+  ),
+
+  categoryId: z.preprocess(
+    emptyToUndefined,
+    z.uuid({ error: "หมวดหมู่ไม่ถูกต้อง" }).nullish().transform((v) => v ?? null),
+  ),
+
+  occurredOn: z.preprocess(
+    emptyToUndefined,
+    z
+      .string({ error: "กรุณาเลือกวันที่" })
+      .regex(ISO_DATE, { error: "รูปแบบวันที่ไม่ถูกต้อง" })
+      .refine(isRealDate, { error: "วันที่ไม่ถูกต้อง" }),
+  ),
+
+  note: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .max(MAX_NOTE_LENGTH, { error: `บันทึกช่วยจำยาวได้ไม่เกิน ${MAX_NOTE_LENGTH} ตัวอักษร` })
+      .nullish()
+      .transform((v) => v ?? null),
+  ),
+});
+
+export type TransactionInput = z.infer<typeof transactionInputSchema>;
+export type TransactionField = keyof TransactionInput;
+
+export const transactionIdSchema = z.uuid({ error: "ไม่พบรายการ" });
+
+/** อ่านค่าจาก FormData เป็น object ดิบ (ยังไม่ validate) */
+export function formDataToTransactionInput(formData: FormData) {
+  return {
+    type: formData.get("type"),
+    amount: formData.get("amount"),
+    categoryId: formData.get("categoryId"),
+    occurredOn: formData.get("occurredOn"),
+    note: formData.get("note"),
+  };
+}
+
+/** แปลง error ของ zod เป็น { field: ข้อความแรก } สำหรับแสดงใต้ช่องกรอก */
+export function fieldErrorsOf(
+  error: z.ZodError,
+): Partial<Record<TransactionField, string>> {
+  const out: Partial<Record<TransactionField, string>> = {};
+  for (const issue of error.issues) {
+    const key = issue.path[0] as TransactionField | undefined;
+    if (key && !out[key]) out[key] = issue.message;
+  }
+  return out;
+}

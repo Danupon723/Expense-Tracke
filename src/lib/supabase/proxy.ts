@@ -3,8 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getSupabaseEnv } from "./env";
 
-/** หน้าที่เข้าได้โดยไม่ต้อง login */
-const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/offline"];
+/**
+ * หน้าที่เข้าได้โดยไม่ต้อง login
+ * - /forgot-password: คนที่ลืมรหัสผ่านยัง login ไม่ได้
+ * - /reset-password: มาจากลิงก์ในอีเมล (มี session ชั่วคราวจาก /auth/confirm) — หน้าเองตรวจ JWT
+ *   และแสดง "ลิงก์หมดอายุ" ถ้าไม่มี session; ห้ามใส่ใน GUEST_ONLY เพราะตอนนั้นผู้ใช้ login อยู่
+ */
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/offline", "/forgot-password", "/reset-password"];
 /**
  * API: ไม่ redirect ไปหน้า login (ผู้เรียกเป็นโค้ด/ดาวน์โหลด ไม่ใช่คนดูหน้าเว็บ)
  * Route Handler ต้องตรวจสิทธิ์เองและตอบ 401 — proxy แค่ refresh session ให้

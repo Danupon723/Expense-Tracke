@@ -10,17 +10,22 @@ export const metadata: Metadata = {
   description: "เข้าสู่ระบบเพื่อบันทึกรายรับรายจ่ายและดูสรุปของคุณ",
 };
 
-const NOTICES: Record<string, string> = {
+const ERRORS: Record<string, string> = {
   confirm_failed:
     "ลิงก์ยืนยันอีเมลไม่ถูกต้องหรือหมดอายุแล้ว กรุณาสมัครใหม่หรือเข้าสู่ระบบอีกครั้ง",
+};
+
+const NOTICES: Record<string, string> = {
+  "account-deleted": "ลบบัญชีและข้อมูลทั้งหมดเรียบร้อยแล้ว ขอบคุณที่ใช้งาน",
 };
 
 // อ่าน searchParams (ข้อมูล runtime) จึงต้องอยู่ใน <Suspense> เพราะเปิด Cache Components
 async function LoginFormWithParams({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : undefined;
-  const notice = typeof params.error === "string" ? NOTICES[params.error] : undefined;
-  return <LoginForm next={next} notice={notice} />;
+  const error = typeof params.error === "string" ? ERRORS[params.error] : undefined;
+  const success = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
+  return <LoginForm next={next} notice={error} success={success} />;
 }
 
 export default function LoginPage(props: PageProps<"/login">) {

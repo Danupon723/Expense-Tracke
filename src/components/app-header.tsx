@@ -9,13 +9,22 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { requireUser } from "@/lib/auth";
 
 // อ่าน cookie ตอน runtime จึงต้องอยู่ใน <Suspense> (requireUser ถูก cache ต่อ request)
+// อีเมลเป็นลิงก์ไปหน้า "บัญชีของฉัน" (/account)
 async function UserEmail({ className = "" }: { className?: string }) {
   const user = await requireUser();
   return (
-    <p className={`min-w-0 truncate text-sm text-zinc-600 ${className}`} title={user.email ?? undefined}>
-      <span className="sr-only">เข้าสู่ระบบเป็น </span>
-      {user.email}
-    </p>
+    <Link
+      href="/account"
+      title={user.email ? `บัญชีของฉัน (${user.email})` : "บัญชีของฉัน"}
+      className={`inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm text-zinc-700 transition hover:bg-zinc-100 hover:text-zinc-900 ${className}`}
+    >
+      <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </svg>
+      <span className="sr-only">บัญชีของฉัน: </span>
+      <span className="truncate">{user.email}</span>
+    </Link>
   );
 }
 

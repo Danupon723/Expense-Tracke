@@ -1,51 +1,17 @@
 "use server";
 
-import type { AuthError } from "@supabase/supabase-js";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { getUser } from "@/lib/auth";
+import { toThaiAuthError } from "@/lib/auth-errors";
+import { requestOrigin } from "@/lib/request-origin";
+import { HOME_PATH, safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
+import { fieldErrors, forgotPasswordSchema, resetPasswordSchema } from "@/lib/validation/account";
 
 import { MIN_PASSWORD_LENGTH, type AuthFormState } from "./auth-types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** แปลง error ของ Supabase เป็นข้อความภาษาไทยที่ผู้ใช้เข้าใจ */
-function toThaiMessage(error: AuthError): string {
-  switch (error.code) {
-    case "invalid_credentials":
-      return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
-    case "email_not_confirmed":
-      return "ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ยืนยันในอีเมลที่เราส่งไปก่อน";
-    case "user_already_exists":
-    case "email_exists":
-      return "อีเมลนี้ถูกใช้สมัครแล้ว ลองเข้าสู่ระบบแทน";
-    case "weak_password":
-      return "รหัสผ่านไม่ปลอดภัยพอ ลองใช้รหัสที่ยาวขึ้นและผสมตัวอักษรกับตัวเลข";
-    case "email_address_invalid":
-      return "อีเมลนี้ใช้ไม่ได้ กรุณาใช้อีเมลอื่น";
-    case "over_email_send_rate_limit":
-      return "ส่งอีเมลบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่";
-    case "over_request_rate_limit":
-      return "ทำรายการบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่";
-    case "signup_disabled":
-      return "ขณะนี้ปิดรับสมัครสมาชิกใหม่";
-    default:
-      console.error("[auth]", error.code, error.message);
-      return "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง";
-  }
-}
-
-/** รับเฉพาะ path ภายในเว็บ กัน open redirect (เช่น //evil.com) */
-const HOME = "/dashboard";
-
-function safeNextPath(value: FormDataEntryValue | null): string {
-  if (typeof value !== "string") return HOME;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
-    return HOME;
-  }
-  return value === "/" ? HOME : value;
-}
 
 function readCredentials(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -67,7 +33,7 @@ export async function login(
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: toThaiMessage(error), email };
+  if (error) return { error: toThaiAuthError(error), email };
 
   redirect(safeNextPath(formData.get("next")));
 }
@@ -90,17 +56,17 @@ export async function signup(
     fieldErrors.confirmPassword = "รหัสผ่านทั้งสองช่องไม่ตรงกัน";
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors, email };
 
-  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const origin = await requestOrigin();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { emailRedirectTo: `${origin}/auth/confirm` },
   });
-  if (error) return { error: toThaiMessage(error), email };
+  if (error) return { error: toThaiAuthError(error), email };
 
   // ถ้าโปรเจกต์ปิด "Confirm email" จะได้ session ทันที
-  if (data.session) redirect(HOME);
+  if (data.session) redirect(HOME_PATH);
 
   return {
     success: `สมัครสำเร็จ! เราส่งลิงก์ยืนยันไปที่ ${email} แล้ว กรุณาเปิดอีเมลและกดลิงก์เพื่อเริ่มใช้งาน`,
@@ -112,4 +78,61 @@ export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+// ---------------------------------------------------------------------------
+// ลืมรหัสผ่าน
+// ---------------------------------------------------------------------------
+
+/** ข้อความเดียวกันเสมอ ไม่ว่าอีเมลมีในระบบหรือไม่ (กัน user enumeration) */
+const FORGOT_PASSWORD_MESSAGE =
+  "ถ้าอีเมลนี้มีบัญชีอยู่ในระบบ เราได้ส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้แล้ว กรุณาตรวจกล่องจดหมาย (รวมถึงโฟลเดอร์สแปม) ลิงก์ใช้ได้ภายในเวลาจำกัด";
+
+export async function forgotPassword(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  // รูปแบบอีเมลผิด ไม่ได้บอกอะไรเรื่องการมีบัญชี จึงแจ้งได้ตามปกติ
+  if (!parsed.success) {
+    return { fieldErrors: fieldErrors<"email">(parsed.error), email: String(formData.get("email") ?? "") };
+  }
+
+  const origin = await requestOrigin();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    // ลิงก์ในอีเมล → /auth/confirm (แลก code เป็น session ชั่วคราว) → /reset-password
+    redirectTo: `${origin}/auth/confirm?next=/reset-password`,
+  });
+  // ไม่บอกผลจริง (แม้แต่ error เช่น rate limit) เพื่อไม่ให้เดาได้ว่าอีเมลไหนมีบัญชี — log ไว้ดูฝั่ง server
+  if (error) console.error("[auth:forgot-password]", error.code, error.message);
+
+  return { success: FORGOT_PASSWORD_MESSAGE, email: parsed.data.email };
+}
+
+/** ตั้งรหัสผ่านใหม่ — ต้องมี session จากลิงก์ในอีเมล (ตรวจ JWT ฝั่ง server) */
+export async function resetPassword(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const user = await getUser();
+  if (!user) {
+    return { error: "ลิงก์ตั้งรหัสผ่านหมดอายุหรือใช้ไปแล้ว กรุณาขอลิงก์ใหม่จากหน้า “ลืมรหัสผ่าน”" };
+  }
+
+  const parsed = resetPasswordSchema.safeParse({
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrors<"password" | "confirmPassword">(parsed.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) return { error: toThaiAuthError(error) };
+
+  // ออกจากระบบอุปกรณ์อื่นทั้งหมด (เผื่อรหัสเดิมรั่ว) — อุปกรณ์นี้ยัง login อยู่
+  const { error: othersError } = await supabase.auth.signOut({ scope: "others" });
+  if (othersError) console.error("[auth:reset-password] sign out others", othersError.code, othersError.message);
+
+  redirect("/account?notice=password-reset");
 }

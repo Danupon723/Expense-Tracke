@@ -18,6 +18,8 @@
 - **งบประมาณ** (`/budgets`) ตั้งงบรายเดือนต่อหมวดรายจ่าย แดชบอร์ดแสดงแถบการใช้งบ เตือนเมื่อใช้ถึง 80% และเมื่อเกินงบ
 - **รายการประจำ** (`/recurring`) รายรับรายจ่ายที่เกิดทุกเดือน ระบบบันทึกให้อัตโนมัติเมื่อถึงกำหนด (วัน 29–31 ใช้วันสุดท้ายของเดือนที่สั้นกว่า) พร้อมป้าย "ประจำ" ในตารางรายการ
 - **ติดตั้งเป็นแอปบนมือถือได้ (PWA)** — มีไอคอนบนหน้าโฮม เปิดแบบเต็มจอ และแสดงหน้า "ออฟไลน์" เมื่อไม่มีเน็ต (ข้อมูลการเงินไม่ถูกแคชในเครื่อง)
+- **บัญชีของฉัน** (`/account`, กดที่อีเมลใน navbar) เปลี่ยนรหัสผ่าน (ยืนยันด้วยรหัสปัจจุบัน), เปลี่ยนอีเมล (ต้องกดลิงก์ยืนยัน),
+  ส่งออกข้อมูลทั้งหมดเป็น JSON และลบบัญชีถาวร (พิมพ์อีเมล + รหัสผ่านยืนยัน) — ลืมรหัสผ่านขอลิงก์ได้ที่ `/forgot-password`
 - **ส่งออก CSV** รายการของเดือนที่เลือกหรือทั้งหมด (เปิดภาษาไทยใน Excel ได้)
 - **หมวดหมู่เริ่มต้น** สร้างให้อัตโนมัติเมื่อสมัคร: อาหาร เดินทาง ที่พัก ช้อปปิ้ง สุขภาพ / เงินเดือน รายได้เสริม
 - รองรับมือถือ, ใช้คีย์บอร์ดได้, contrast ผ่านเกณฑ์ WCAG AA, สีกราฟแยกได้สำหรับผู้ที่ตาบอดสี
@@ -98,6 +100,7 @@ npm run build      # production build
    2. [`supabase/migrations/002_grants.sql`](supabase/migrations/002_grants.sql) — ให้สิทธิ์ตารางแก่ role `authenticated` (ไม่ให้ `anon`)
    3. [`supabase/migrations/003_budgets.sql`](supabase/migrations/003_budgets.sql) — ตาราง `budgets` (งบรายเดือนต่อหมวด) + RLS + สิทธิ์
    4. [`supabase/migrations/004_recurring.sql`](supabase/migrations/004_recurring.sql) — ตาราง `recurring_transactions`, คอลัมน์ `transactions.recurring_id` + unique index กันซ้ำ, ฟังก์ชัน `generate_recurring_transactions()` (SECURITY INVOKER)
+   5. [`supabase/migrations/005_delete_account.sql`](supabase/migrations/005_delete_account.sql) — ฟังก์ชัน `delete_my_account()` (ลบเฉพาะผู้ใช้ที่เรียก, execute ได้เฉพาะ `authenticated`)
 3. **ตั้งค่า Auth**
    - Authentication → Sign In / Providers → **Email**: เปิดใช้งาน (แนะนำเปิด *Confirm email*)
    - Authentication → **URL Configuration**:

@@ -6,6 +6,7 @@ import { todayInBangkok } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, Transaction } from "@/types/database";
 
+import { ExportCsv } from "./export-csv";
 import { TransactionForm } from "./transaction-form";
 import { TransactionList } from "./transaction-list";
 
@@ -67,12 +68,15 @@ async function TransactionsContent() {
       </section>
 
       <section aria-labelledby="list-heading">
-        <h2 id="list-heading" className="mb-3 font-semibold text-zinc-900">
-          รายการล่าสุด{" "}
-          {transactions.length > 0 && (
-            <span className="text-sm font-normal text-zinc-500">({transactions.length} รายการ)</span>
-          )}
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="list-heading" className="font-semibold text-zinc-900">
+            รายการล่าสุด{" "}
+            {transactions.length > 0 && (
+              <span className="text-sm font-normal text-zinc-500">({transactions.length} รายการ)</span>
+            )}
+          </h2>
+          <ExportCsv currentMonth={today.slice(0, 7)} />
+        </div>
         <TransactionList transactions={transactions} categories={categories} today={today} />
         {transactions.length === LIMIT && (
           <p className="mt-3 text-center text-sm text-zinc-500">แสดง {LIMIT} รายการล่าสุด</p>

@@ -5,6 +5,11 @@ import { getSupabaseEnv } from "./env";
 
 /** หน้าที่เข้าได้โดยไม่ต้อง login */
 const PUBLIC_PATHS = ["/login", "/signup", "/auth"];
+/**
+ * API: ไม่ redirect ไปหน้า login (ผู้เรียกเป็นโค้ด/ดาวน์โหลด ไม่ใช่คนดูหน้าเว็บ)
+ * Route Handler ต้องตรวจสิทธิ์เองและตอบ 401 — proxy แค่ refresh session ให้
+ */
+const API_PATHS = ["/api"];
 /** หน้าที่คน login แล้วไม่ต้องเห็น */
 const GUEST_ONLY_PATHS = ["/login", "/signup"];
 
@@ -54,6 +59,10 @@ export async function updateSession(request: NextRequest) {
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
   };
+
+  if (matches(pathname, API_PATHS)) {
+    return response;
+  }
 
   if (!isLoggedIn && !matches(pathname, PUBLIC_PATHS)) {
     return redirectTo("/login", { next: pathname + search });

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { requireUser } from "@/lib/auth";
 import { todayInBangkok } from "@/lib/format";
+import { generateDueRecurring } from "@/lib/recurring-data";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, Transaction } from "@/types/database";
 
@@ -31,13 +32,14 @@ export default function TransactionsPage() {
 
 async function TransactionsContent() {
   await requireUser(); // verify JWT ก่อนอ่านข้อมูล (RLS กรองแถวอีกชั้น)
+  await generateDueRecurring(); // สร้างรายการประจำที่ถึงกำหนด — ล้มเหลวก็แค่ log ไม่บล็อกหน้า
   const supabase = await createClient();
 
   const [categoriesRes, transactionsRes] = await Promise.all([
     supabase.from("categories").select("id, name, type").order("name"),
     supabase
       .from("transactions")
-      .select("id, type, amount, category_id, note, occurred_on, created_at")
+      .select("id, type, amount, category_id, note, occurred_on, created_at, recurring_id")
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(LIMIT),

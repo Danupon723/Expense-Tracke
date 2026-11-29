@@ -36,7 +36,7 @@ function Menu({ children }: { children: ReactNode }) {
   }, [open]);
 
   return (
-    <div ref={rootRef} className="md:hidden">
+    <div ref={rootRef} className="lg:hidden">
       <button
         ref={buttonRef}
         type="button"

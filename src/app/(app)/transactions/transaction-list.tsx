@@ -87,7 +87,10 @@ export function TransactionList({ transactions, categories, today }: Props) {
           <li key={t.id} className="rounded-xl border border-zinc-200 bg-white p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-medium text-zinc-900">{nameOf(t)}</p>
+                <p className="flex flex-wrap items-center gap-2 font-medium text-zinc-900">
+                  {nameOf(t)}
+                  {t.recurring_id && <RecurringBadge />}
+                </p>
                 <p className="text-sm text-zinc-500">{formatThaiDate(t.occurred_on)}</p>
               </div>
               <Amount t={t} />
@@ -114,7 +117,12 @@ export function TransactionList({ transactions, categories, today }: Props) {
             {transactions.map((t) => (
               <tr key={t.id} className="hover:bg-zinc-50">
                 <td className="whitespace-nowrap px-4 py-3 text-zinc-600">{formatThaiDate(t.occurred_on)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-zinc-900">{nameOf(t)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-zinc-900">
+                  <span className="inline-flex items-center gap-2">
+                    {nameOf(t)}
+                    {t.recurring_id && <RecurringBadge />}
+                  </span>
+                </td>
                 <td className="max-w-xs truncate px-4 py-3 text-zinc-600" title={t.note ?? undefined}>
                   {t.note || (<><span aria-hidden className="text-zinc-500">—</span><span className="sr-only">ไม่มี</span></>)}
                 </td>
@@ -177,6 +185,20 @@ export function TransactionList({ transactions, categories, today }: Props) {
         )}
       </Modal>
     </>
+  );
+}
+
+/** ป้าย "ประจำ" — รายการที่ระบบสร้างจากรายการประจำ (มีข้อความ ไม่ใช่สีอย่างเดียว) */
+function RecurringBadge() {
+  return (
+    <span
+      title="สร้างอัตโนมัติจากรายการประจำ"
+      className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-inset ring-sky-200"
+    >
+      <span aria-hidden>↻</span>
+      ประจำ
+      <span className="sr-only"> (สร้างอัตโนมัติจากรายการประจำ)</span>
+    </span>
   );
 }
 

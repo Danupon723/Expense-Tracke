@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/dashboard", label: "แดชบอร์ด" },
   { href: "/transactions", label: "รายการ" },
+  { href: "/recurring", label: "รายการประจำ" },
   { href: "/budgets", label: "งบประมาณ" },
 ];
 

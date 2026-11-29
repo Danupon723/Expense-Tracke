@@ -26,13 +26,13 @@ export function AppHeader() {
           <Link href="/dashboard" className="shrink-0 text-lg font-semibold text-emerald-700">
             Expense Tracker
           </Link>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <NavLinks />
           </div>
         </div>
 
-        {/* ขวา (จอ ≥ md): อีเมล + ออกจากระบบ */}
-        <div className="hidden min-w-0 items-center gap-3 md:flex">
+        {/* ขวา (จอ ≥ lg): อีเมล + ออกจากระบบ */}
+        <div className="hidden min-w-0 items-center gap-3 lg:flex">
           <Suspense fallback={<span className="h-4 w-40 animate-pulse rounded bg-zinc-100" />}>
             <UserEmail className="max-w-[16rem]" />
           </Suspense>

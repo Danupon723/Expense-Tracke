@@ -6,6 +6,7 @@ import { BudgetProgress } from "@/components/budget-progress";
 import { requireUser } from "@/lib/auth";
 import { buildBudgetRows, type BudgetRow } from "@/lib/budget";
 import { fetchBudgets, type BudgetsResult } from "@/lib/budget-data";
+import { generateDueRecurring } from "@/lib/recurring-data";
 import { EXPENSE_COLOR, INCOME_COLOR } from "@/lib/chart-colors";
 import {
   currentYearMonth,
@@ -65,6 +66,7 @@ async function fetchTransactions(
 
 async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
   await requireUser(); // verify JWT — query ด้านล่างใช้ session ของผู้ใช้ (RLS กรองแถวให้)
+  await generateDueRecurring(); // สร้างรายการประจำที่ถึงกำหนด — ล้มเหลวก็แค่ log ไม่บล็อกหน้า
   const params = await searchParams;
 
   const currentMonth = currentYearMonth(); // ตามเวลา Asia/Bangkok (ไม่ใช่ UTC ของเซิร์ฟเวอร์)

@@ -15,8 +15,39 @@ function isRealDate(value: string) {
 }
 
 /** ค่าว่าง / null จาก FormData → undefined */
-const emptyToUndefined = (v: unknown) =>
+export const emptyToUndefined = (v: unknown) =>
   v === null || (typeof v === "string" && v.trim() === "") ? undefined : v;
+
+// ---- ฟิลด์ที่ใช้ร่วมกัน (รายการ / รายการประจำ) ----
+
+export const typeSchema = z.enum(TRANSACTION_TYPES, { error: "กรุณาเลือกประเภท" });
+
+/** หมวดหมู่ (ไม่บังคับ): ว่าง → null */
+export const optionalCategoryIdSchema = z.preprocess(
+  emptyToUndefined,
+  z.uuid({ error: "หมวดหมู่ไม่ถูกต้อง" }).nullish().transform((v) => v ?? null),
+);
+
+/** วันที่ "YYYY-MM-DD" ที่มีอยู่จริง (เช่น 2027-02-29 ไม่ผ่าน) */
+export const dateStringSchema = (requiredMessage = "กรุณาเลือกวันที่") =>
+  z.preprocess(
+    emptyToUndefined,
+    z
+      .string({ error: requiredMessage })
+      .regex(ISO_DATE, { error: "รูปแบบวันที่ไม่ถูกต้อง" })
+      .refine(isRealDate, { error: "วันที่ไม่ถูกต้อง" }),
+  );
+
+/** บันทึกช่วยจำ (ไม่บังคับ): ตัดช่องว่าง, ว่าง → null, ยาวไม่เกิน 500 */
+export const optionalNoteSchema = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .trim()
+    .max(MAX_NOTE_LENGTH, { error: `บันทึกช่วยจำยาวได้ไม่เกิน ${MAX_NOTE_LENGTH} ตัวอักษร` })
+    .nullish()
+    .transform((v) => v ?? null),
+);
 
 /**
  * จำนวนเงินจากฟอร์ม (string) → number: > 0, ทศนิยมไม่เกิน 2, ไม่เกิน numeric(12,2)
@@ -41,32 +72,11 @@ export const amountSchema = z.preprocess(
  * ใช้ตรวจฝั่ง server ใน Server Actions
  */
 export const transactionInputSchema = z.object({
-  type: z.enum(TRANSACTION_TYPES, { error: "กรุณาเลือกประเภท" }),
-
+  type: typeSchema,
   amount: amountSchema,
-
-  categoryId: z.preprocess(
-    emptyToUndefined,
-    z.uuid({ error: "หมวดหมู่ไม่ถูกต้อง" }).nullish().transform((v) => v ?? null),
-  ),
-
-  occurredOn: z.preprocess(
-    emptyToUndefined,
-    z
-      .string({ error: "กรุณาเลือกวันที่" })
-      .regex(ISO_DATE, { error: "รูปแบบวันที่ไม่ถูกต้อง" })
-      .refine(isRealDate, { error: "วันที่ไม่ถูกต้อง" }),
-  ),
-
-  note: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .trim()
-      .max(MAX_NOTE_LENGTH, { error: `บันทึกช่วยจำยาวได้ไม่เกิน ${MAX_NOTE_LENGTH} ตัวอักษร` })
-      .nullish()
-      .transform((v) => v ?? null),
-  ),
+  categoryId: optionalCategoryIdSchema,
+  occurredOn: dateStringSchema(),
+  note: optionalNoteSchema,
 });
 
 export type TransactionInput = z.infer<typeof transactionInputSchema>;
@@ -86,12 +96,12 @@ export function formDataToTransactionInput(formData: FormData) {
 }
 
 /** แปลง error ของ zod เป็น { field: ข้อความแรก } สำหรับแสดงใต้ช่องกรอก */
-export function fieldErrorsOf(
+export function fieldErrorsOf<F extends string = TransactionField>(
   error: z.ZodError,
-): Partial<Record<TransactionField, string>> {
-  const out: Partial<Record<TransactionField, string>> = {};
+): Partial<Record<F, string>> {
+  const out: Partial<Record<F, string>> = {};
   for (const issue of error.issues) {
-    const key = issue.path[0] as TransactionField | undefined;
+    const key = issue.path[0] as F | undefined;
     if (key && !out[key]) out[key] = issue.message;
   }
   return out;

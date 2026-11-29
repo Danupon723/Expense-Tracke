@@ -2,64 +2,11 @@
 
 import { useState, useSyncExternalStore } from "react";
 
+import { getServerSnapshot, getSnapshot, promptInstall, subscribe } from "@/components/install-prompt-store";
 import { Modal } from "@/components/modal";
-import { installMode, isIosDevice, isStandaloneDisplay, type InstallMode } from "@/lib/install";
 
-/** เหตุการณ์ของ Chrome/Edge (ยังไม่อยู่ใน lib.dom ของ TypeScript) */
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
-// ---------------------------------------------------------------------------
-// store ระดับโมดูล: ดัก beforeinstallprompt ตั้งแต่โหลดสคริปต์
-// (เหตุการณ์มักเกิดเร็ว อาจเกิดก่อนที่ปุ่มจะ mount — ถ้ารอใน useEffect อาจพลาด)
-// ไม่เกี่ยวกับ service worker / การแคชใดๆ
-// ---------------------------------------------------------------------------
-let deferredPrompt: BeforeInstallPromptEvent | null = null;
-let installed = false;
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((l) => l());
-
-const STANDALONE_QUERY = "(display-mode: standalone), (display-mode: fullscreen)";
-
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); // ไม่ให้ browser แสดงแถบแนะนำเอง — ใช้ปุ่มของเราแทน
-    deferredPrompt = e as BeforeInstallPromptEvent;
-    notify();
-  });
-  window.addEventListener("appinstalled", () => {
-    installed = true;
-    deferredPrompt = null;
-    notify();
-  });
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  const mql = window.matchMedia(STANDALONE_QUERY);
-  mql.addEventListener("change", listener);
-  return () => {
-    listeners.delete(listener);
-    mql.removeEventListener("change", listener);
-  };
-}
-
-function getSnapshot(): InstallMode {
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return installMode({
-    standalone: isStandaloneDisplay(window.matchMedia(STANDALONE_QUERY).matches, nav.standalone),
-    installed,
-    canPrompt: deferredPrompt !== null,
-    ios: isIosDevice(navigator.userAgent, navigator.platform, navigator.maxTouchPoints),
-  });
-}
-
-/** ฝั่ง server ไม่รู้ว่าเป็นอุปกรณ์อะไร → ซ่อนไว้ก่อน (ไม่เกิด hydration mismatch) */
-const getServerSnapshot = (): InstallMode => "hidden";
-
-// ---------------------------------------------------------------------------
+// เหตุการณ์ beforeinstallprompt ถูกดักไว้ตั้งแต่หน้าแรก (เช่น /login) โดย InstallPromptListener ใน root layout
+// แล้วเก็บใน install-prompt-store → ปุ่มนี้แค่อ่านสถานะ ไม่ได้ดักเอง
 
 function DownloadIcon() {
   return (
@@ -91,17 +38,11 @@ export function InstallAppButton() {
   if (mode === "hidden") return null;
 
   async function handleInstall() {
-    const event = deferredPrompt;
-    if (!event) return;
     setPrompting(true);
     try {
-      await event.prompt();
-      await event.userChoice; // ยอมรับ → appinstalled จะซ่อนปุ่มให้
+      await promptInstall();
     } finally {
-      // prompt() ใช้ได้ครั้งเดียว — ทิ้งเหตุการณ์เดิม (browser จะส่งใหม่ถ้าติดตั้งได้อีก)
-      deferredPrompt = null;
       setPrompting(false);
-      notify();
     }
   }
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Thai } from "next/font/google";
 
+import { InstallPromptListener } from "@/components/install-prompt-listener";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 
 import "./globals.css";
@@ -54,6 +55,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         {children}
         <ServiceWorkerRegister />
+        {/* ดัก beforeinstallprompt ตั้งแต่หน้าแรก (เช่น /login) ให้ปุ่ม "ติดตั้งแอป" ใน navbar ใช้หลัง login */}
+        <InstallPromptListener />
       </body>
     </html>
   );

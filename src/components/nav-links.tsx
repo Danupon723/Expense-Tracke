@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/dashboard", label: "แดชบอร์ด" },
   { href: "/transactions", label: "รายการ" },
+  { href: "/budgets", label: "งบประมาณ" },
 ];
 
 export function NavLinks({ vertical = false }: { vertical?: boolean }) {

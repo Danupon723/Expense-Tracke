@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { BudgetProgress } from "@/components/budget-progress";
 import { requireUser } from "@/lib/auth";
+import { buildBudgetRows, type BudgetRow } from "@/lib/budget";
+import { fetchBudgets, type BudgetsResult } from "@/lib/budget-data";
 import { EXPENSE_COLOR, INCOME_COLOR } from "@/lib/chart-colors";
 import {
   currentYearMonth,
@@ -71,14 +74,17 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
   const supabase = await createClient();
   let transactions: TxLike[];
   let categories: Category[];
+  let budgetsRes: BudgetsResult;
   try {
-    const [txs, cats] = await Promise.all([
+    const [txs, cats, budgets] = await Promise.all([
       fetchTransactions(supabase, monthRange(months[0]).start, monthRange(month).end),
       supabase.from("categories").select("id, name, type"),
+      fetchBudgets(supabase), // ไม่ throw — ถ้าพัง เฉพาะส่วนงบประมาณแสดงข้อความแทน
     ]);
     if (cats.error) throw cats.error;
     transactions = txs;
     categories = cats.data as Category[];
+    budgetsRes = budgets;
   } catch (error) {
     const e = error as { code?: string; message?: string };
     console.error("[dashboard]", e.code, e.message);
@@ -96,6 +102,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
   const bars = groupByMonth(transactions, months);
   const hasBarData = bars.some((b) => b.income > 0 || b.expense > 0);
   const monthLabel = formatThaiMonth(month);
+  const budgetRows = budgetsRes.ok ? buildBudgetRows(budgetsRes.budgets, monthTxs, categories) : [];
 
   return (
     <>
@@ -132,6 +139,8 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
         </section>
       )}
 
+      <BudgetSection rows={budgetRows} result={budgetsRes} monthLabel={monthLabel} />
+
       {hasBarData && (
         <section aria-labelledby="bars-heading" className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
           <h2 id="bars-heading" className="font-semibold text-zinc-900">
@@ -146,6 +155,59 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
         </section>
       )}
     </>
+  );
+}
+
+function BudgetSection({
+  rows,
+  result,
+  monthLabel,
+}: {
+  rows: BudgetRow[];
+  result: BudgetsResult;
+  monthLabel: string;
+}) {
+  const over = rows.filter((r) => r.status === "over").length;
+  const warning = rows.filter((r) => r.status === "warning").length;
+
+  return (
+    <section aria-labelledby="budget-heading" className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="budget-heading" className="font-semibold text-zinc-900">
+          งบประมาณ
+        </h2>
+        <Link href="/budgets" className="text-sm font-medium text-emerald-700 hover:underline">
+          {rows.length > 0 ? "จัดการงบ" : "ตั้งงบประมาณ"}
+        </Link>
+      </div>
+
+      {!result.ok ? (
+        <p className="mt-3 text-sm text-zinc-600">
+          {result.reason === "missing"
+            ? "ระบบงบประมาณยังไม่พร้อมใช้งาน"
+            : "โหลดข้อมูลงบประมาณไม่สำเร็จ กรุณารีเฟรชหน้านี้"}
+        </p>
+      ) : rows.length === 0 ? (
+        <p className="mt-3 text-sm text-zinc-600">
+          ยังไม่ได้ตั้งงบประมาณ — ตั้งงบต่อหมวดเพื่อติดตามว่าใช้ไปเท่าไรในแต่ละเดือน
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-zinc-600">
+            เดือน{monthLabel}
+            {over > 0 && <span className="font-medium text-red-700"> · ⛔ เกินงบ {over} หมวด</span>}
+            {warning > 0 && <span className="font-medium text-amber-800"> · ⚠ ใกล้เต็มงบ {warning} หมวด</span>}
+          </p>
+          <ul className="mt-4 grid gap-5 md:grid-cols-2">
+            {rows.map((r) => (
+              <li key={r.id}>
+                <BudgetProgress name={r.name} usage={r} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 

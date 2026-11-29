@@ -15,6 +15,7 @@
   - เลือกเดือน/ปี (เก็บใน URL `?month=YYYY-MM` แชร์ลิงก์ได้) คำนวณตามเวลาไทย
   - กราฟโดนัทสัดส่วนรายจ่ายตามหมวด พร้อมตารางจำนวนเงินและเปอร์เซ็นต์
   - กราฟแท่งรายรับ vs รายจ่าย ย้อนหลัง 6 เดือน
+- **งบประมาณ** (`/budgets`) ตั้งงบรายเดือนต่อหมวดรายจ่าย แดชบอร์ดแสดงแถบการใช้งบ เตือนเมื่อใช้ถึง 80% และเมื่อเกินงบ
 - **หมวดหมู่เริ่มต้น** สร้างให้อัตโนมัติเมื่อสมัคร: อาหาร เดินทาง ที่พัก ช้อปปิ้ง สุขภาพ / เงินเดือน รายได้เสริม
 - รองรับมือถือ, ใช้คีย์บอร์ดได้, contrast ผ่านเกณฑ์ WCAG AA, สีกราฟแยกได้สำหรับผู้ที่ตาบอดสี
 
@@ -92,6 +93,7 @@ npm run build      # production build
 2. **รัน migrations ตามลำดับ** ใน **SQL Editor** (New query → วางเนื้อหาไฟล์ → Run) ทีละไฟล์:
    1. [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql) — ตาราง `categories`, `transactions`, index, RLS + policy, trigger สร้างหมวดเริ่มต้นให้ผู้ใช้ใหม่
    2. [`supabase/migrations/002_grants.sql`](supabase/migrations/002_grants.sql) — ให้สิทธิ์ตารางแก่ role `authenticated` (ไม่ให้ `anon`)
+   3. [`supabase/migrations/003_budgets.sql`](supabase/migrations/003_budgets.sql) — ตาราง `budgets` (งบรายเดือนต่อหมวด) + RLS + สิทธิ์
 3. **ตั้งค่า Auth**
    - Authentication → Sign In / Providers → **Email**: เปิดใช้งาน (แนะนำเปิด *Confirm email*)
    - Authentication → **URL Configuration**:

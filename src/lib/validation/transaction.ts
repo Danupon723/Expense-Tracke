@@ -19,25 +19,31 @@ const emptyToUndefined = (v: unknown) =>
   v === null || (typeof v === "string" && v.trim() === "") ? undefined : v;
 
 /**
+ * จำนวนเงินจากฟอร์ม (string) → number: > 0, ทศนิยมไม่เกิน 2, ไม่เกิน numeric(12,2)
+ * ใช้ร่วมกันทั้งรายการ (transactions) และงบประมาณ (budgets)
+ */
+export const amountSchema = z.preprocess(
+  emptyToUndefined,
+  z
+    .string({ error: "กรุณากรอกจำนวนเงิน" })
+    .trim()
+    .transform((s) => s.replace(/,/g, "")) // รับ "1,234.50" ได้
+    .refine((s) => AMOUNT.test(s), {
+      error: "จำนวนเงินต้องเป็นตัวเลข และมีทศนิยมไม่เกิน 2 ตำแหน่ง",
+    })
+    .transform(Number)
+    .refine((n) => n > 0, { error: "จำนวนเงินต้องมากกว่า 0" })
+    .refine((n) => n <= MAX_AMOUNT, { error: "จำนวนเงินมากเกินไป" }),
+);
+
+/**
  * schema ข้อมูลรายการจากฟอร์ม (รับเป็น string จาก FormData)
  * ใช้ตรวจฝั่ง server ใน Server Actions
  */
 export const transactionInputSchema = z.object({
   type: z.enum(TRANSACTION_TYPES, { error: "กรุณาเลือกประเภท" }),
 
-  amount: z.preprocess(
-    emptyToUndefined,
-    z
-      .string({ error: "กรุณากรอกจำนวนเงิน" })
-      .trim()
-      .transform((s) => s.replace(/,/g, "")) // รับ "1,234.50" ได้
-      .refine((s) => AMOUNT.test(s), {
-        error: "จำนวนเงินต้องเป็นตัวเลข และมีทศนิยมไม่เกิน 2 ตำแหน่ง",
-      })
-      .transform(Number)
-      .refine((n) => n > 0, { error: "จำนวนเงินต้องมากกว่า 0" })
-      .refine((n) => n <= MAX_AMOUNT, { error: "จำนวนเงินมากเกินไป" }),
-  ),
+  amount: amountSchema,
 
   categoryId: z.preprocess(
     emptyToUndefined,

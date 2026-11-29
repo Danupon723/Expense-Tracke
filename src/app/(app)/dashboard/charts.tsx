@@ -1,0 +1,227 @@
+"use client";
+
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import { categoryColor, EXPENSE_COLOR, INCOME_COLOR } from "@/lib/chart-colors";
+import type { CategorySlice, MonthBar } from "@/lib/dashboard";
+import { formatTHB } from "@/lib/format";
+
+// ข้อความใช้สีตัวอักษร (zinc) เสมอ — สีของ series ใช้กับ "เครื่องหมาย" เท่านั้น
+const AXIS_TEXT = "#52525b"; // zinc-600
+const GRID = "#e4e4e7"; // zinc-200
+const SURFACE = "#ffffff";
+
+const compact = new Intl.NumberFormat("th-TH", { notation: "compact", maximumFractionDigits: 1 });
+const formatPercent = (p: number) =>
+  `${p.toLocaleString("th-TH", { maximumFractionDigits: 1, minimumFractionDigits: p > 0 && p < 1 ? 1 : 0 })}%`;
+
+function TooltipBox({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm shadow-lg">{children}</div>
+  );
+}
+
+function Swatch({ color }: { color: string }) {
+  return <span aria-hidden className="inline-block size-3 shrink-0 rounded-sm" style={{ backgroundColor: color }} />;
+}
+
+// ------------------------------------------------------------------ Donut
+
+export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total: number }) {
+  return (
+    <div className="grid items-center gap-6 sm:grid-cols-[200px_1fr]">
+      <div
+        className="relative mx-auto h-[200px] w-[200px]"
+        role="img"
+        aria-label={`สัดส่วนรายจ่ายแยกตามหมวดหมู่ รวม ${formatTHB(total)} รายละเอียดอยู่ในตารางข้างๆ`}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={slices}
+              dataKey="amount"
+              nameKey="name"
+              innerRadius="62%"
+              outerRadius="100%"
+              startAngle={90}
+              endAngle={-270}
+              stroke={SURFACE}
+              strokeWidth={2}
+              isAnimationActive={false}
+            >
+              {slices.map((s) => (
+                <Cell key={s.key} fill={categoryColor(s.colorSlot)} />
+              ))}
+            </Pie>
+            <Tooltip
+              content={({ active, payload }) => {
+                const s = active ? (payload?.[0]?.payload as CategorySlice | undefined) : undefined;
+                if (!s) return null;
+                return (
+                  <TooltipBox>
+                    <div className="flex items-center gap-2 font-medium text-zinc-900">
+                      <Swatch color={categoryColor(s.colorSlot)} />
+                      {s.name}
+                    </div>
+                    <div className="mt-0.5 tabular-nums text-zinc-600">
+                      {formatTHB(s.amount)} · {formatPercent(s.percent)}
+                    </div>
+                  </TooltipBox>
+                );
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+        {/* ยอดรวมกลางวง */}
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-xs text-zinc-500">รายจ่ายรวม</span>
+          <span className="text-base font-semibold tabular-nums text-zinc-900">{formatTHB(total)}</span>
+        </div>
+      </div>
+
+      {/* ตาราง = legend + ตัวเลขจริง (จำเป็น เพราะบางสี contrast ต่ำ และไม่ให้สีเป็นตัวบอกอย่างเดียว) */}
+      <table className="w-full text-sm">
+        <caption className="sr-only">รายจ่ายแยกตามหมวดหมู่</caption>
+        <thead className="text-left text-xs text-zinc-500">
+          <tr>
+            <th scope="col" className="pb-2 font-medium">หมวดหมู่</th>
+            <th scope="col" className="pb-2 text-right font-medium">จำนวนเงิน</th>
+            <th scope="col" className="pb-2 text-right font-medium">สัดส่วน</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-zinc-100">
+          {slices.map((s) => (
+            <tr key={s.key}>
+              <td className="py-2">
+                <span className="flex items-center gap-2 text-zinc-900">
+                  <Swatch color={categoryColor(s.colorSlot)} />
+                  {s.name}
+                </span>
+              </td>
+              <td className="py-2 text-right tabular-nums text-zinc-900">{formatTHB(s.amount)}</td>
+              <td className="py-2 text-right tabular-nums text-zinc-600">{formatPercent(s.percent)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Bars
+
+const SERIES = [
+  { key: "income", name: "รายรับ", color: INCOME_COLOR },
+  { key: "expense", name: "รายจ่าย", color: EXPENSE_COLOR },
+] as const;
+
+export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
+  return (
+    <div>
+      <div role="img" aria-label="กราฟแท่งเปรียบเทียบรายรับและรายจ่าย 6 เดือนล่าสุด ดูตัวเลขได้ในตารางด้านล่าง">
+        <ResponsiveContainer width="100%" height={280}>
+          <BarChart data={data} barGap={2} barCategoryGap="22%" margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={GRID} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={{ stroke: GRID }}
+              tick={{ fill: AXIS_TEXT, fontSize: 12 }}
+              interval={0}
+            />
+            <YAxis
+              tickFormatter={(v: number) => `฿${compact.format(v)}`}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: AXIS_TEXT, fontSize: 12 }}
+              width={56}
+            />
+            <Tooltip
+              cursor={{ fill: "#f4f4f5" }}
+              content={({ active, payload }) => {
+                const row = active ? (payload?.[0]?.payload as MonthBar | undefined) : undefined;
+                if (!row) return null;
+                const net = row.income - row.expense;
+                return (
+                  <TooltipBox>
+                    <div className="mb-1 font-medium text-zinc-900">{row.label}</div>
+                    {SERIES.map((s) => (
+                      <div key={s.key} className="flex items-center justify-between gap-4 text-zinc-600">
+                        <span className="flex items-center gap-2">
+                          <Swatch color={s.color} />
+                          {s.name}
+                        </span>
+                        <span className="tabular-nums text-zinc-900">{formatTHB(row[s.key])}</span>
+                      </div>
+                    ))}
+                    <div className="mt-1 flex justify-between gap-4 border-t border-zinc-100 pt-1 text-zinc-600">
+                      <span>คงเหลือ</span>
+                      <span className="tabular-nums font-medium text-zinc-900">{formatTHB(net)}</span>
+                    </div>
+                  </TooltipBox>
+                );
+              }}
+            />
+            <Legend
+              verticalAlign="top"
+              align="right"
+              height={32}
+              iconType="square"
+              iconSize={12}
+              formatter={(value: string) => <span style={{ color: AXIS_TEXT }}>{value}</span>}
+            />
+            {SERIES.map((s) => (
+              <Bar
+                key={s.key}
+                dataKey={s.key}
+                name={s.name}
+                fill={s.color}
+                radius={[4, 4, 0, 0]}
+                maxBarSize={28}
+                isAnimationActive={false}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer text-zinc-600 hover:text-zinc-900">ดูข้อมูลเป็นตาราง</summary>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[420px]">
+            <thead className="text-left text-xs text-zinc-500">
+              <tr>
+                <th scope="col" className="py-2 font-medium">เดือน</th>
+                <th scope="col" className="py-2 text-right font-medium">รายรับ</th>
+                <th scope="col" className="py-2 text-right font-medium">รายจ่าย</th>
+                <th scope="col" className="py-2 text-right font-medium">คงเหลือ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 tabular-nums">
+              {data.map((row) => (
+                <tr key={row.month}>
+                  <th scope="row" className="py-2 text-left font-normal text-zinc-900">{row.label}</th>
+                  <td className="py-2 text-right text-zinc-900">{formatTHB(row.income)}</td>
+                  <td className="py-2 text-right text-zinc-900">{formatTHB(row.expense)}</td>
+                  <td className="py-2 text-right text-zinc-900">{formatTHB(row.income - row.expense)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}

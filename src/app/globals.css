@@ -1,12 +1,88 @@
 @import "tailwindcss";
 
+/*
+ * Dark mode แบบ class (Tailwind v4: ประกาศผ่าน @custom-variant ใน CSS ไม่มี tailwind.config)
+ * - <html class="dark">  ← ตั้งโดยสคริปต์ใน <head> ก่อนวาดหน้า (ตามค่าที่เลือก: สว่าง/มืด/ตามระบบ)
+ * - ถ้าไม่มีสคริปต์ (เช่น JS ถูกปิด) และยังไม่มี class → ใช้ prefers-color-scheme ของระบบแทน
+ *   (<html class="light"> ที่สคริปต์ตั้ง จะบังคับสว่างแม้ระบบมืด)
+ * ใช้ได้ทั้ง utility `dark:` และ `@variant dark { ... }` ใน CSS
+ */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-noto-sans-thai), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  /* แอปยังไม่มีโหมดมืด — ล็อกเป็นสว่าง ไม่ให้ browser/OS ทำให้ครึ่งหน้ามืด */
   color-scheme: light;
+
+  /* สีกราฟที่ใช้นอก Recharts (เช่น จุดสีบนการ์ดสรุป) — ตรงกับ chart-colors.ts */
+  --series-income: #257de0;
+  --series-expense: #f47230;
+
+  /*
+   * ธีมมืด: เปลี่ยน "ค่า" ของ token สีที่แอปใช้ แทนการเติม dark: ให้ทุก class
+   * (utility ของ Tailwind v4 อ่านสีผ่าน var(--color-*) → ทุกหน้าเปลี่ยนตามอัตโนมัติ)
+   * ทุกคู่ข้อความ/พื้นที่ใช้จริงผ่าน WCAG AA (≥ 4.5:1 ข้อความ, ≥ 3:1 องค์ประกอบ UI)
+   *   white   = พื้นการ์ด/ช่องกรอก (และตัวอักษรบนปุ่มสีหลัก)  zinc-50 = พื้นหน้า
+   *   zinc-900 = ข้อความหลัก   zinc-500/600/700 = ข้อความรอง   zinc-100/200/300 = พื้นรอง/เส้นขอบ
+   * ถ้าเพิ่ม class สีใหม่ที่ไม่อยู่ในรายการนี้ ต้องเพิ่มค่าธีมมืดที่นี่ด้วย
+   */
+  @variant dark {
+    color-scheme: dark;
+
+    --color-white: #18181b;
+    --color-zinc-50: #09090b;
+    --color-zinc-100: #27272a;
+    --color-zinc-200: #3f3f46;
+    --color-zinc-300: #52525b;
+    --color-zinc-400: #71717a;
+    --color-zinc-500: #a1a1aa;
+    --color-zinc-600: #c4c4cc;
+    --color-zinc-700: #d4d4d8;
+    --color-zinc-800: #e4e4e7;
+    --color-zinc-900: #fafafa;
+
+    --color-emerald-50: #022c22;
+    --color-emerald-200: #065f46;
+    --color-emerald-500: #10b981;
+    --color-emerald-600: #10b981;
+    --color-emerald-700: #34d399;
+    --color-emerald-800: #6ee7b7;
+
+    --color-red-50: #450a0a;
+    --color-red-200: #7f1d1d;
+    --color-red-500: #f87171;
+    --color-red-600: #f87171;
+    --color-red-700: #fca5a5;
+
+    --color-rose-50: #4c0519;
+    --color-rose-500: #fb7185;
+    --color-rose-600: #fb7185;
+    --color-rose-700: #fda4af;
+
+    --color-amber-50: #451a03;
+    --color-amber-200: #78350f;
+    --color-amber-700: #f59e0b;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+
+    --color-sky-50: #082f49;
+    --color-sky-200: #075985;
+    --color-sky-800: #7dd3fc;
+
+    --series-income: #338ced;
+    --series-expense: #e76624;
+  }
 }
 
 body {

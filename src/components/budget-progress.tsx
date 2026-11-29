@@ -4,7 +4,7 @@ import { formatTHB } from "@/lib/format";
 // สถานะไม่ได้บอกด้วยสีอย่างเดียว: มีไอคอน + ข้อความกำกับเสมอ
 const STATUS: Record<BudgetStatus, { bar: string; text: string; icon: string; label: string }> = {
   ok: { bar: "bg-emerald-600", text: "text-zinc-600", icon: "✓", label: "อยู่ในงบ" },
-  warning: { bar: "bg-amber-500", text: "text-amber-800", icon: "⚠", label: "ใกล้เต็มงบ" },
+  warning: { bar: "bg-amber-700", text: "text-amber-800", icon: "⚠", label: "ใกล้เต็มงบ" },
   over: { bar: "bg-red-600", text: "text-red-700", icon: "⛔", label: "เกินงบ" },
 };
 

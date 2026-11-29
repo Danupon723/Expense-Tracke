@@ -132,7 +132,7 @@ export function RecurringList({ items, categories, today }: Props) {
                   />
                   <span
                     aria-hidden
-                    className="relative h-6 w-11 rounded-full bg-zinc-300 transition peer-checked:bg-emerald-700 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-700 peer-focus-visible:ring-offset-2 peer-disabled:opacity-60 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+                    className="relative h-6 w-11 rounded-full bg-zinc-500 transition peer-checked:bg-emerald-700 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-700 peer-focus-visible:ring-offset-2 peer-disabled:opacity-60 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
                   />
                   {togglingId === r.id ? "กำลังบันทึก..." : r.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}
                 </label>

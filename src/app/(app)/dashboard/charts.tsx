@@ -14,14 +14,19 @@ import {
   YAxis,
 } from "recharts";
 
-import { categoryColor, EXPENSE_COLOR, INCOME_COLOR } from "@/lib/chart-colors";
+import { useSyncExternalStore } from "react";
+
+import { getResolvedSnapshot, getServerResolved, subscribe } from "@/components/theme-store";
+import { CHART_CHROME, categoryColor, seriesColors } from "@/lib/chart-colors";
 import type { CategorySlice, MonthBar } from "@/lib/dashboard";
 import { formatTHB } from "@/lib/format";
 
 // ข้อความใช้สีตัวอักษร (zinc) เสมอ — สีของ series ใช้กับ "เครื่องหมาย" เท่านั้น
-const AXIS_TEXT = "#52525b"; // zinc-600
-const GRID = "#e4e4e7"; // zinc-200
-const SURFACE = "#ffffff";
+// สีขึ้นกับธีม (สว่าง/มืด) — Recharts ต้องการค่าสีจริงใน attribute จึงอ่านธีมจาก store
+function useChartTheme() {
+  const theme = useSyncExternalStore(subscribe, getResolvedSnapshot, getServerResolved);
+  return { theme, chrome: CHART_CHROME[theme], series: seriesColors(theme) };
+}
 
 const compact = new Intl.NumberFormat("th-TH", { notation: "compact", maximumFractionDigits: 1 });
 const formatPercent = (p: number) =>
@@ -40,6 +45,7 @@ function Swatch({ color }: { color: string }) {
 // ------------------------------------------------------------------ Donut
 
 export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total: number }) {
+  const { theme, chrome } = useChartTheme();
   return (
     <div className="grid items-center gap-6 sm:grid-cols-[200px_1fr]">
       <div
@@ -57,12 +63,12 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
               outerRadius="100%"
               startAngle={90}
               endAngle={-270}
-              stroke={SURFACE}
+              stroke={chrome.surface}
               strokeWidth={2}
               isAnimationActive={false}
             >
               {slices.map((s) => (
-                <Cell key={s.key} fill={categoryColor(s.colorSlot)} />
+                <Cell key={s.key} fill={categoryColor(s.colorSlot, theme)} />
               ))}
             </Pie>
             <Tooltip
@@ -72,7 +78,7 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
                 return (
                   <TooltipBox>
                     <div className="flex items-center gap-2 font-medium text-zinc-900">
-                      <Swatch color={categoryColor(s.colorSlot)} />
+                      <Swatch color={categoryColor(s.colorSlot, theme)} />
                       {s.name}
                     </div>
                     <div className="mt-0.5 tabular-nums text-zinc-600">
@@ -106,7 +112,7 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
             <tr key={s.key}>
               <td className="py-2">
                 <span className="flex items-center gap-2 text-zinc-900">
-                  <Swatch color={categoryColor(s.colorSlot)} />
+                  <Swatch color={categoryColor(s.colorSlot, theme)} />
                   {s.name}
                 </span>
               </td>
@@ -122,12 +128,15 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
 
 // ------------------------------------------------------------------ Bars
 
-const SERIES = [
-  { key: "income", name: "รายรับ", color: INCOME_COLOR },
-  { key: "expense", name: "รายจ่าย", color: EXPENSE_COLOR },
-] as const;
-
 export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
+  const { chrome, series } = useChartTheme();
+  const SERIES = [
+    { key: "income", name: "รายรับ", color: series.income },
+    { key: "expense", name: "รายจ่าย", color: series.expense },
+  ] as const;
+  const AXIS_TEXT = chrome.axisText;
+  const GRID = chrome.grid;
+
   return (
     <div>
       <div role="img" aria-label="กราฟแท่งเปรียบเทียบรายรับและรายจ่าย 6 เดือนล่าสุด ดูตัวเลขได้ในตารางด้านล่าง">
@@ -149,7 +158,7 @@ export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
               width={56}
             />
             <Tooltip
-              cursor={{ fill: "#f4f4f5" }}
+              cursor={{ fill: chrome.cursor }}
               content={({ active, payload }) => {
                 const row = active ? (payload?.[0]?.payload as MonthBar | undefined) : undefined;
                 if (!row) return null;

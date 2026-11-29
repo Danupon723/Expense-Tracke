@@ -7,7 +7,6 @@ import { requireUser } from "@/lib/auth";
 import { buildBudgetRows, type BudgetRow } from "@/lib/budget";
 import { fetchBudgets, type BudgetsResult } from "@/lib/budget-data";
 import { generateDueRecurring } from "@/lib/recurring-data";
-import { EXPENSE_COLOR, INCOME_COLOR } from "@/lib/chart-colors";
 import {
   currentYearMonth,
   formatThaiMonth,
@@ -117,8 +116,8 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
       </div>
 
       <section aria-label="สรุปยอด" className="mt-6 grid gap-3 sm:grid-cols-3">
-        <StatCard label="รายรับรวม" value={totals.income} color={INCOME_COLOR} />
-        <StatCard label="รายจ่ายรวม" value={totals.expense} color={EXPENSE_COLOR} />
+        <StatCard label="รายรับรวม" value={totals.income} color="var(--series-income)" />
+        <StatCard label="รายจ่ายรวม" value={totals.expense} color="var(--series-expense)" />
         <StatCard
           label="ยอดคงเหลือ"
           value={totals.balance}

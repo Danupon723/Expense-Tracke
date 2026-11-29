@@ -3,9 +3,10 @@ import { Noto_Sans_Thai } from "next/font/google";
 
 import { InstallPromptListener } from "@/components/install-prompt-listener";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { ThemeSync } from "@/components/theme-sync";
+import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
-import { THEME_COLOR } from "./manifest";
 
 // ฟอนต์ที่มีอักษรไทย (และละติน) — โหลดผ่าน next/font จึง self-host ไม่เรียก Google ตอนใช้งาน
 const notoSansThai = Noto_Sans_Thai({
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   // ข้อมูลส่วนตัวหลัง login — ไม่ต้องให้ search engine เก็บ
   robots: { index: false, follow: false },
   // iOS: เปิดจากหน้าโฮมแบบเต็มจอ (ไม่มีแถบ Safari)
-  // statusBarStyle "default" = แถบสถานะพื้นขาวตัวอักษรดำ เนื้อหาไม่ลอดใต้แถบสถานะ (เข้ากับ navbar สีขาว)
+  // statusBarStyle "default" = เนื้อหาไม่ลอดใต้แถบสถานะ (iOS เลือกสีแถบตามโหมดระบบเอง)
   appleWebApp: {
     capable: true,
     title: "รายรับรายจ่าย",
@@ -35,8 +36,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: THEME_COLOR,
-  colorScheme: "light",
+  // สีแถบ browser ตามธีมระบบ (ก่อน JS ทำงาน) — theme-store จะปรับให้ตรงกับธีมที่ผู้ใช้เลือกหลังโหลด
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   // ใช้พื้นที่เต็มจอรวมรอยบาก — ระยะ safe area จัดการใน globals.css / navbar ด้วย env(safe-area-inset-*)
@@ -45,7 +50,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${notoSansThai.variable} h-full antialiased`}>
+    // suppressHydrationWarning: สคริปต์ด้านล่างเติม class light/dark บน <html> ก่อน React hydrate
+    <html lang="th" className={`${notoSansThai.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* ตั้งธีมก่อนวาดหน้า กันหน้าจอกะพริบสว่าง (อ่านค่าที่เลือกจาก localStorage, ค่าเริ่มต้น = ตามระบบ) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         <a
           href="#main"
@@ -57,6 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ServiceWorkerRegister />
         {/* ดัก beforeinstallprompt ตั้งแต่หน้าแรก (เช่น /login) ให้ปุ่ม "ติดตั้งแอป" ใน navbar ใช้หลัง login */}
         <InstallPromptListener />
+        <ThemeSync />
       </body>
     </html>
   );

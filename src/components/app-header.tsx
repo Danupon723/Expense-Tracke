@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { InstallAppButton } from "@/components/install-app-button";
 import { LogoutButton } from "@/components/logout-button";
 import { MobileMenu } from "@/components/mobile-menu";
 import { NavLinks } from "@/components/nav-links";
@@ -31,24 +32,29 @@ export function AppHeader() {
           </div>
         </div>
 
-        {/* ขวา (จอ ≥ lg): อีเมล + ออกจากระบบ */}
-        <div className="hidden min-w-0 items-center gap-3 lg:flex">
-          <Suspense fallback={<span className="h-4 w-40 animate-pulse rounded bg-zinc-100" />}>
-            <UserEmail className="max-w-[16rem]" />
-          </Suspense>
-          <LogoutButton />
-        </div>
+        {/* ขวา: ปุ่มติดตั้งแอป (ทุกขนาดจอ, แสดงเมื่อติดตั้งได้) + อีเมล/ออกจากระบบ หรือเมนูมือถือ */}
+        <div className="flex min-w-0 items-center gap-2 lg:gap-3">
+          <InstallAppButton />
 
-        {/* มือถือ: ปุ่มเมนู → แผงเมนู + อีเมล + ออกจากระบบ */}
-        <MobileMenu>
-          <NavLinks vertical />
-          <div className="mt-3 flex items-center justify-between gap-3 border-t border-zinc-100 pt-3">
-            <Suspense fallback={<span className="h-4 w-32 animate-pulse rounded bg-zinc-100" />}>
-              <UserEmail />
+          {/* จอ ≥ lg: อีเมล + ออกจากระบบ */}
+          <div className="hidden min-w-0 items-center gap-3 lg:flex">
+            <Suspense fallback={<span className="h-4 w-40 animate-pulse rounded bg-zinc-100" />}>
+              <UserEmail className="max-w-[12rem] xl:max-w-[16rem]" />
             </Suspense>
             <LogoutButton />
           </div>
-        </MobileMenu>
+
+          {/* มือถือ: ปุ่มเมนู → แผงเมนู + อีเมล + ออกจากระบบ */}
+          <MobileMenu>
+            <NavLinks vertical />
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-zinc-100 pt-3">
+              <Suspense fallback={<span className="h-4 w-32 animate-pulse rounded bg-zinc-100" />}>
+                <UserEmail />
+              </Suspense>
+              <LogoutButton />
+            </div>
+          </MobileMenu>
+        </div>
       </div>
     </header>
   );

@@ -55,8 +55,8 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
 
       <Section id="profile-heading" title="ข้อมูลบัญชี">
         <dl className="text-sm">
-          <dt className="text-zinc-500">อีเมล</dt>
-          <dd className="mt-0.5 break-all font-medium text-zinc-900">{user.email ?? "—"}</dd>
+          <dt className="text-ink-faint">อีเมล</dt>
+          <dd className="mt-0.5 break-all font-medium text-ink">{user.email ?? "—"}</dd>
         </dl>
       </Section>
 
@@ -85,10 +85,10 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
         <h2 id="danger-heading" className="flex items-center gap-2 font-semibold text-danger-700">
           <WarningIcon className="size-5" /> โซนอันตราย: ลบบัญชี
         </h2>
-        <div className="mt-2 space-y-2 text-sm text-zinc-700">
+        <div className="mt-2 space-y-2 text-sm text-ink">
           <p>
-            การลบบัญชีจะ<strong className="font-semibold text-zinc-900">ลบข้อมูลทั้งหมดถาวร</strong> ได้แก่ รายการรับจ่าย หมวดหมู่
-            งบประมาณ รายการประจำ และบัญชีผู้ใช้ — <strong className="font-semibold text-zinc-900">กู้คืนไม่ได้</strong>
+            การลบบัญชีจะ<strong className="font-semibold text-ink">ลบข้อมูลทั้งหมดถาวร</strong> ได้แก่ รายการรับจ่าย หมวดหมู่
+            งบประมาณ รายการประจำ และบัญชีผู้ใช้ — <strong className="font-semibold text-ink">กู้คืนไม่ได้</strong>
           </p>
           <p>
             แนะนำให้{" "}

@@ -49,7 +49,7 @@ const inputClass = `mt-1 ${controlClass}`;
 /** ปุ่มเลือกเร็ว (chip) — ขนาดสัมผัส ≥ 36px, สถานะที่เลือกมีขอบ+พื้นเข้ม ไม่พึ่งสีอย่างเดียว (aria-pressed ด้วย) */
 const chipClass = (active: boolean) =>
   cn(
-    "inline-flex min-h-9 items-center rounded-full border px-3 text-sm font-medium transition-colors",
+    "inline-flex min-h-10 items-center rounded-full border px-3 text-sm font-medium transition-colors",
     active ? "border-brand-600 bg-brand-100 text-brand-800" : "border-line-strong bg-surface text-ink hover:bg-sunken",
   );
 

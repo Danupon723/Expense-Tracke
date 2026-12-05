@@ -80,15 +80,15 @@ export function InstallAppButton({
         {label}
       </button>
       <Modal open={showIosHelp} title="ติดตั้งแอปบน iPhone / iPad" onClose={() => setShowIosHelp(false)}>
-        <ol className="list-decimal space-y-2 pl-5 text-zinc-700">
+        <ol className="list-decimal space-y-2 pl-5 text-ink">
           <li>
             กดปุ่มแชร์ <ShareIcon /> ที่แถบเครื่องมือของ Safari
           </li>
           <li>
-            เลือก <strong className="text-zinc-900">“เพิ่มไปยังหน้าจอโฮม”</strong> แล้วกด “เพิ่ม”
+            เลือก <strong className="text-ink">“เพิ่มไปยังหน้าจอโฮม”</strong> แล้วกด “เพิ่ม”
           </li>
         </ol>
-        <p className="mt-3 text-sm text-zinc-500">ไอคอน ฿ จะอยู่บนหน้าจอโฮม เปิดแล้วใช้งานแบบเต็มจอเหมือนแอป</p>
+        <p className="mt-3 text-sm text-ink-faint">ไอคอน ฿ จะอยู่บนหน้าจอโฮม เปิดแล้วใช้งานแบบเต็มจอเหมือนแอป</p>
         <Button fullWidth className="mt-5" onClick={() => setShowIosHelp(false)}>
           เข้าใจแล้ว
         </Button>

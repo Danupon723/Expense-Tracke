@@ -29,7 +29,7 @@ function FieldShell({
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-zinc-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-ink">
         {label}
         {required && (
           <span aria-hidden className="ml-0.5 text-danger-600">

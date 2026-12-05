@@ -38,7 +38,7 @@ export function SignupForm() {
           error={state.fieldErrors?.password}
         />
         {!state.fieldErrors?.password && (
-          <p className="mt-1 text-xs text-zinc-500">อย่างน้อย {MIN_PASSWORD_LENGTH} ตัวอักษร</p>
+          <p className="mt-1 text-xs text-ink-faint">อย่างน้อย {MIN_PASSWORD_LENGTH} ตัวอักษร</p>
         )}
       </div>
       <Field

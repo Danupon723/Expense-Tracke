@@ -73,14 +73,14 @@ export function BudgetEditor({ categoryId, name, budget, usage, slot = null, ico
         <div className="flex items-center gap-3">
           <CategoryTile name={name} type="expense" slot={slot} icon={icon} />
           <span className="flex-1 font-medium text-ink">{name}</span>
-          <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-zinc-700">ยังไม่ได้ตั้งงบ</span>
+          <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink">ยังไม่ได้ตั้งงบ</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="categoryId" value={categoryId} />
         <div className="min-w-[10rem] flex-1">
-          <label htmlFor={inputId} className="block text-sm font-medium text-zinc-700">
+          <label htmlFor={inputId} className="block text-sm font-medium text-ink">
             งบต่อเดือน (บาท)
           </label>
           <input

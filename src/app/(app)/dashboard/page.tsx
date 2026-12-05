@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Suspense } from "react";
 
 import { Amount } from "@/components/amount";
@@ -38,7 +39,9 @@ import { generateDueRecurring } from "@/lib/recurring-data";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/types/database";
 
-import { ExpenseDonut, IncomeExpenseBars } from "./charts";
+// แยก Recharts ออกเป็น chunk ของตัวเอง (ยัง render ฝั่ง server ด้วย → ตารางตัวเลขคู่กราฟมีตั้งแต่ HTML แรก ไม่กระตุก)
+const ExpenseDonut = dynamic(() => import("./charts").then((m) => m.ExpenseDonut));
+const IncomeExpenseBars = dynamic(() => import("./charts").then((m) => m.IncomeExpenseBars));
 import { InsightsCard } from "./insights-card";
 import { StatCard } from "./stat-card";
 import { MonthPicker } from "./month-picker";

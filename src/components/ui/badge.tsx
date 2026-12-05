@@ -15,7 +15,7 @@ export type BadgeTone = "neutral" | "brand" | "income" | "expense" | "success" |
 
 // สีไม่ใช่ตัวสื่อเพียงอย่างเดียว: ทุกโทนที่มีความหมายมีไอคอนประจำตัว และ children ต้องเป็นข้อความ
 const TONE: Record<BadgeTone, { cls: string; icon: ReactNode }> = {
-  neutral: { cls: "bg-sunken text-zinc-700 ring-line", icon: null },
+  neutral: { cls: "bg-sunken text-ink ring-line", icon: null },
   brand: { cls: "bg-brand-50 text-brand-800 ring-brand-200", icon: null },
   income: { cls: "bg-income-50 text-income-800 ring-income-200", icon: <IncomeIcon className="size-3.5" /> },
   expense: { cls: "bg-expense-50 text-expense-700 ring-expense-200", icon: <ExpenseIcon className="size-3.5" /> },

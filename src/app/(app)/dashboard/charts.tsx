@@ -96,11 +96,11 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
                 if (!s) return null;
                 return (
                   <TooltipBox>
-                    <div className="flex items-center gap-2 font-medium text-zinc-900">
+                    <div className="flex items-center gap-2 font-medium text-ink">
                       <Swatch color={categoryColor(s.colorSlot, theme)} />
                       {s.name}
                     </div>
-                    <div className="mt-0.5 text-zinc-600">
+                    <div className="mt-0.5 text-ink-soft">
                       <Amount value={s.amount} /> · {formatPercent(s.percent)}
                     </div>
                   </TooltipBox>
@@ -112,14 +112,14 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
         {/* ยอดรวมกลางวง */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-xs text-ink-soft">รายจ่ายรวม</span>
-          <Amount value={total} className="text-base font-semibold text-zinc-900" />
+          <Amount value={total} className="text-base font-semibold text-ink" />
         </div>
       </div>
 
       {/* ตาราง = legend + ตัวเลขจริง (จำเป็น เพราะบางสี contrast ต่ำ และไม่ให้สีเป็นตัวบอกอย่างเดียว) */}
       <table className="w-full text-sm">
         <caption className="sr-only">รายจ่ายแยกตามหมวดหมู่</caption>
-        <thead className="text-left text-xs text-zinc-500">
+        <thead className="text-left text-xs text-ink-faint">
           <tr>
             <th scope="col" className="pb-2 font-medium">หมวดหมู่</th>
             <th scope="col" className="pb-2 text-right font-medium">จำนวนเงิน</th>
@@ -130,13 +130,13 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
           {slices.map((s) => (
             <tr key={s.key}>
               <td className="py-2">
-                <span className="flex items-center gap-2 text-zinc-900">
+                <span className="flex items-center gap-2 text-ink">
                   <Swatch color={categoryColor(s.colorSlot, theme)} />
                   {s.name}
                 </span>
               </td>
-              <td className="py-2 text-right text-zinc-900"><Amount value={s.amount} /></td>
-              <td className="py-2 text-right tabular-nums text-zinc-600">{formatPercent(s.percent)}</td>
+              <td className="py-2 text-right text-ink"><Amount value={s.amount} /></td>
+              <td className="py-2 text-right tabular-nums text-ink-soft">{formatPercent(s.percent)}</td>
             </tr>
           ))}
         </tbody>
@@ -185,19 +185,19 @@ export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
                 const net = row.income - row.expense;
                 return (
                   <TooltipBox>
-                    <div className="mb-1 font-medium text-zinc-900">{row.label}</div>
+                    <div className="mb-1 font-medium text-ink">{row.label}</div>
                     {SERIES.map((s) => (
-                      <div key={s.key} className="flex items-center justify-between gap-4 text-zinc-600">
+                      <div key={s.key} className="flex items-center justify-between gap-4 text-ink-soft">
                         <span className="flex items-center gap-2">
                           <Swatch color={s.color} />
                           {s.name}
                         </span>
-                        <Amount value={row[s.key]} className="text-zinc-900" />
+                        <Amount value={row[s.key]} className="text-ink" />
                       </div>
                     ))}
-                    <div className="mt-1 flex justify-between gap-4 border-t border-line pt-1 text-zinc-600">
+                    <div className="mt-1 flex justify-between gap-4 border-t border-line pt-1 text-ink-soft">
                       <span>คงเหลือ</span>
-                      <Amount value={net} className="font-medium text-zinc-900" />
+                      <Amount value={net} className="font-medium text-ink" />
                     </div>
                   </TooltipBox>
                 );
@@ -229,10 +229,10 @@ export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-zinc-600 hover:text-zinc-900">ดูข้อมูลเป็นตาราง</summary>
+        <summary className="cursor-pointer text-ink-soft hover:text-ink">ดูข้อมูลเป็นตาราง</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[420px]">
-            <thead className="text-left text-xs text-zinc-500">
+            <thead className="text-left text-xs text-ink-faint">
               <tr>
                 <th scope="col" className="py-2 font-medium">เดือน</th>
                 <th scope="col" className="py-2 text-right font-medium">รายรับ</th>
@@ -243,10 +243,10 @@ export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
             <tbody className="divide-y divide-line">
               {data.map((row) => (
                 <tr key={row.month}>
-                  <th scope="row" className="py-2 text-left font-normal text-zinc-900">{row.label}</th>
-                  <td className="py-2 text-right text-zinc-900"><Amount value={row.income} /></td>
-                  <td className="py-2 text-right text-zinc-900"><Amount value={row.expense} /></td>
-                  <td className="py-2 text-right text-zinc-900"><Amount value={row.income - row.expense} /></td>
+                  <th scope="row" className="py-2 text-left font-normal text-ink">{row.label}</th>
+                  <td className="py-2 text-right text-ink"><Amount value={row.income} /></td>
+                  <td className="py-2 text-right text-ink"><Amount value={row.expense} /></td>
+                  <td className="py-2 text-right text-ink"><Amount value={row.income - row.expense} /></td>
                 </tr>
               ))}
             </tbody>

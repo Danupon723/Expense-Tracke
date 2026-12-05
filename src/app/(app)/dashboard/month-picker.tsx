@@ -92,7 +92,7 @@ export function MonthPicker({ month, currentMonth }: { month: YearMonth; current
           เดือนนี้
         </Link>
       )}
-      {isPending && <span className="text-sm text-zinc-500">กำลังโหลด...</span>}
+      {isPending && <span className="text-sm text-ink-faint">กำลังโหลด...</span>}
     </div>
   );
 }

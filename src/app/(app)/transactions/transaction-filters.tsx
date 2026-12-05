@@ -157,7 +157,7 @@ export function TransactionFilters({ filters, categories, children }: { filters:
                   type="button"
                   onClick={() => apply(c.clear)}
                   aria-label={`ลบตัวกรอง ${c.label}`}
-                  className="press inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-brand-600/40 bg-brand-100 py-1 pl-3 pr-2 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
+                  className="press inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border border-brand-600/40 bg-brand-100 py-1 pl-3 pr-2 text-sm font-medium text-brand-800 transition-colors hover:bg-brand-50"
                 >
                   <span className="truncate">{c.label}</span>
                   <CloseIcon className="size-4 shrink-0" />
@@ -165,7 +165,7 @@ export function TransactionFilters({ filters, categories, children }: { filters:
               </li>
             ))}
           </ul>
-          <button type="button" onClick={clearAll} className="inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
+          <button type="button" onClick={clearAll} className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">
             ล้างทั้งหมด
           </button>
         </div>

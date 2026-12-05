@@ -169,8 +169,8 @@ export function TransactionList({ transactions: all, categories, slots, today, t
                   style={staggerStyle(order.get(t.id) ?? 0)}
                   aria-hidden={isLeaving(t) || undefined}
                   className={cn(
-                    "stagger grid transition-[grid-template-rows,opacity,transform] duration-[240ms] ease-in motion-reduce:transition-none",
-                    isLeaving(t) ? "pointer-events-none grid-rows-[0fr] translate-x-6 opacity-0" : "grid-rows-[1fr]",
+                    "stagger transition-[opacity,transform] duration-[240ms] ease-in motion-reduce:transition-none",
+                    isLeaving(t) && "pointer-events-none translate-x-6 opacity-0",
                   )}
                 >
                   <div className="min-h-0 overflow-hidden">

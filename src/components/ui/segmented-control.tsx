@@ -35,7 +35,7 @@ export function SegmentedControl<T extends string>({
   const name = useId();
   return (
     <fieldset className={cn("min-w-0", className)}>
-      <legend className={hideLabel ? "sr-only" : "mb-1 text-sm font-medium text-zinc-700"}>{label}</legend>
+      <legend className={hideLabel ? "sr-only" : "mb-1 text-sm font-medium text-ink"}>{label}</legend>
       <div className="inline-flex rounded-xl border border-line-strong bg-surface p-0.5">
         {options.map((opt) => {
           const selected = value === opt.value;
@@ -46,7 +46,7 @@ export function SegmentedControl<T extends string>({
               title={opt.label}
               className={cn(
                 "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[0.6rem] px-2.5 text-sm font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-focus",
-                size === "sm" ? "min-h-8" : "min-h-10",
+                size === "sm" ? "min-h-10" : "min-h-11",
                 selected ? "bg-brand-100 text-brand-800 shadow-[inset_0_0_0_1px_var(--color-brand-200)]" : "text-ink-soft hover:bg-sunken hover:text-ink",
               )}
             >

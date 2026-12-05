@@ -36,7 +36,7 @@ export function ChangePasswordForm() {
           error={fe.newPassword}
         />
         {!fe.newPassword && (
-          <p className="mt-1 text-xs text-zinc-500">อย่างน้อย {MIN_PASSWORD_LENGTH} ตัวอักษร และมีทั้งตัวอักษรกับตัวเลข</p>
+          <p className="mt-1 text-xs text-ink-faint">อย่างน้อย {MIN_PASSWORD_LENGTH} ตัวอักษร และมีทั้งตัวอักษรกับตัวเลข</p>
         )}
       </div>
       <Field
@@ -71,8 +71,8 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string | null 
         required
         error={state.fieldErrors?.email}
       />
-      <p className="text-sm text-zinc-600">
-        ⓘ อีเมลจะ<strong className="font-medium text-zinc-900">ยังไม่เปลี่ยนทันที</strong> — ระบบจะส่งลิงก์ยืนยันไปทางอีเมล
+      <p className="text-sm text-ink-soft">
+        ⓘ อีเมลจะ<strong className="font-medium text-ink">ยังไม่เปลี่ยนทันที</strong> — ระบบจะส่งลิงก์ยืนยันไปทางอีเมล
         ต้องกดลิงก์ก่อน ระหว่างนี้ใช้อีเมลเดิมเข้าสู่ระบบได้ตามปกติ
       </p>
       <SubmitButton pending={pending} pendingText="กำลังส่งลิงก์...">

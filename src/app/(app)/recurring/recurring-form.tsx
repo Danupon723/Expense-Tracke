@@ -88,7 +88,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
       )}
 
       <fieldset>
-        <legend className="text-sm font-medium text-zinc-700">ประเภท</legend>
+        <legend className="text-sm font-medium text-ink">ประเภท</legend>
         <div className="mt-1 grid grid-cols-2 gap-2">
           {TYPE_OPTIONS.map((opt) => (
             <label
@@ -115,7 +115,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor={id("amount")} className="block text-sm font-medium text-zinc-700">
+          <label htmlFor={id("amount")} className="block text-sm font-medium text-ink">
             จำนวนเงิน (บาท)
           </label>
           <input
@@ -134,7 +134,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
         </div>
 
         <div>
-          <label htmlFor={id("category")} className="block text-sm font-medium text-zinc-700">
+          <label htmlFor={id("category")} className="block text-sm font-medium text-ink">
             หมวดหมู่
           </label>
           <select
@@ -160,7 +160,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
       </div>
 
       <div>
-        <label htmlFor={id("day")} className="block text-sm font-medium text-zinc-700">
+        <label htmlFor={id("day")} className="block text-sm font-medium text-ink">
           วันที่ของเดือน
         </label>
         <select
@@ -178,7 +178,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
             </option>
           ))}
         </select>
-        <p id={id("day-hint")} className={`mt-1 text-xs ${longMonthDay ? "font-medium text-warning-800" : "text-zinc-500"}`}>
+        <p id={id("day-hint")} className={`mt-1 text-xs ${longMonthDay ? "font-medium text-warning-800" : "text-ink-faint"}`}>
           {longMonthDay ? "ⓘ " : ""}ถ้าเลือกวันที่ 29–31 เดือนที่สั้นกว่าจะใช้วันสุดท้ายของเดือนแทน (เช่น ก.พ. → 28 หรือ 29, เม.ย. → 30)
         </p>
         <FieldError id={id("dayOfMonth-error")} message={fieldError("dayOfMonth")} />
@@ -186,7 +186,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor={id("start")} className="block text-sm font-medium text-zinc-700">
+          <label htmlFor={id("start")} className="block text-sm font-medium text-ink">
             วันเริ่ม
           </label>
           <input
@@ -202,8 +202,8 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
           <FieldError id={id("startDate-error")} message={fieldError("startDate")} />
         </div>
         <div>
-          <label htmlFor={id("end")} className="block text-sm font-medium text-zinc-700">
-            วันสิ้นสุด <span className="font-normal text-zinc-500">(ไม่บังคับ)</span>
+          <label htmlFor={id("end")} className="block text-sm font-medium text-ink">
+            วันสิ้นสุด <span className="font-normal text-ink-faint">(ไม่บังคับ)</span>
           </label>
           <input
             id={id("end")}
@@ -221,8 +221,8 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
       </div>
 
       <div>
-        <label htmlFor={id("note")} className="block text-sm font-medium text-zinc-700">
-          บันทึกช่วยจำ <span className="font-normal text-zinc-500">(ไม่บังคับ)</span>
+        <label htmlFor={id("note")} className="block text-sm font-medium text-ink">
+          บันทึกช่วยจำ <span className="font-normal text-ink-faint">(ไม่บังคับ)</span>
         </label>
         <textarea
           id={id("note")}
@@ -240,7 +240,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
       </div>
 
       {isEdit && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-ink-faint">
           การแก้ไขมีผลกับงวดถัดไปเท่านั้น รายการที่สร้างไปแล้วจะไม่ถูกเปลี่ยน
         </p>
       )}

@@ -6,7 +6,6 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadError, Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { buildBudgetRows, WARNING_PERCENT } from "@/lib/budget";
 import { fetchBudgets, fetchMonthExpenses } from "@/lib/budget-data";
@@ -14,6 +13,8 @@ import { categorySlots, currentYearMonth, formatThaiMonth } from "@/lib/dashboar
 import { createClient } from "@/lib/supabase/server";
 
 import { BudgetEditor } from "./budget-editor";
+
+import { BudgetsSkeleton } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "งบประมาณ",
@@ -107,14 +108,3 @@ async function BudgetsContent() {
   );
 }
 
-function BudgetsSkeleton() {
-  return (
-    <SkeletonRegion label="กำลังโหลดงบประมาณ">
-      <div className="grid gap-3 md:grid-cols-2">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-44 rounded-2xl" />
-        ))}
-      </div>
-    </SkeletonRegion>
-  );
-}

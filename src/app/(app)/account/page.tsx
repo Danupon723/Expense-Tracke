@@ -6,10 +6,11 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DownloadIcon, WarningIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 
 import { ChangeEmailForm, ChangePasswordForm, DeleteAccountForm } from "./account-forms";
+
+import { AccountSkeleton } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "บัญชีของฉัน",
@@ -104,14 +105,3 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
   );
 }
 
-function AccountSkeleton() {
-  return (
-    <SkeletonRegion label="กำลังโหลดบัญชี">
-      <div className="grid max-w-3xl gap-6">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-40 rounded-2xl" />
-        ))}
-      </div>
-    </SkeletonRegion>
-  );
-}

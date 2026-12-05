@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 import { CheckIcon, ErrorIcon, InfoIcon, WarningIcon } from "./icons";
+import { RetryButton } from "./retry-button";
 
 type Tone = "danger" | "warning" | "success" | "info";
 
@@ -43,12 +44,14 @@ export function Notice({
   );
 }
 
-/** ข้อความเมื่อโหลดข้อมูลไม่สำเร็จ — บอกว่าเกิดอะไร + ทำอะไรต่อได้ (ไม่ขอโทษลอยๆ) */
+/**
+ * ข้อความเมื่อโหลดข้อมูลไม่สำเร็จ — บอกว่าเกิดอะไร + ทำอะไรต่อได้
+ * ปุ่ม "ลองใหม่" โหลดเฉพาะส่วนข้อมูลของหน้าซ้ำ ไม่ต้องรีเฟรชทั้งหน้า (ใส่ใน Server Component ได้)
+ */
 export function LoadError({ what = "ข้อมูล" }: { what?: string }) {
   return (
-    <Notice tone="danger" title={`โหลด${what}ไม่สำเร็จ`}>
-      เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ในขณะนี้ ข้อมูลของคุณยังอยู่ครบ — ลองรีเฟรชหน้านี้อีกครั้ง
-      หากยังไม่ได้ ให้ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต
+    <Notice tone="danger" title={`โหลด${what}ไม่สำเร็จ`} action={<RetryButton />}>
+      เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ในขณะนี้ ข้อมูลของคุณยังอยู่ครบ — กด “ลองใหม่” หรือตรวจสอบการเชื่อมต่ออินเทอร์เน็ต
     </Notice>
   );
 }

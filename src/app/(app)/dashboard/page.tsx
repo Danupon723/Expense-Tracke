@@ -12,7 +12,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ExpenseIcon, IncomeIcon } from "@/components/ui/icons";
 import { LoadError } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { buildBudgetRows, type BudgetRow } from "@/lib/budget";
 import { fetchBudgets, type BudgetsResult } from "@/lib/budget-data";
@@ -43,6 +42,8 @@ import { ExpenseDonut, IncomeExpenseBars } from "./charts";
 import { InsightsCard } from "./insights-card";
 import { StatCard } from "./stat-card";
 import { MonthPicker } from "./month-picker";
+
+import { DashboardSkeleton } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "แดชบอร์ด",
@@ -348,24 +349,3 @@ function BudgetSection({
   );
 }
 
-function DashboardSkeleton() {
-  return (
-    <SkeletonRegion label="กำลังโหลดแดชบอร์ด">
-      <Skeleton className="h-9 w-48" />
-      <Skeleton className="mt-2 h-5 w-64" />
-      <div className="mt-6 grid gap-3 md:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-36 rounded-2xl" />
-        ))}
-      </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-96 rounded-2xl" />
-        <Skeleton className="h-96 rounded-2xl" />
-      </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-72 rounded-2xl" />
-        <Skeleton className="h-72 rounded-2xl" />
-      </div>
-    </SkeletonRegion>
-  );
-}

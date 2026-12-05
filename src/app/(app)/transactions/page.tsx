@@ -3,7 +3,6 @@ import { Suspense } from "react";
 
 import { LoadError } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { categorySlots } from "@/lib/dashboard";
 import { todayInBangkok } from "@/lib/format";
@@ -15,6 +14,8 @@ import type { Category, Transaction } from "@/types/database";
 import { ExportCsv } from "./export-csv";
 import { TransactionFilters } from "./transaction-filters";
 import { TransactionList } from "./transaction-list";
+
+import { TransactionsSkeleton } from "./skeleton";
 
 export const metadata: Metadata = {
   title: "รายการรับจ่าย",
@@ -126,17 +127,3 @@ async function TransactionsContent({ searchParams }: PageProps<"/transactions">)
   );
 }
 
-function TransactionsSkeleton() {
-  return (
-    <SkeletonRegion label="กำลังโหลดรายการ">
-      <Skeleton className="h-9 w-56" />
-      <Skeleton className="mt-2 h-5 w-72" />
-      <Skeleton className="mt-6 h-11 rounded-xl" />
-      <div className="mt-4 space-y-3">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-16 rounded-xl" />
-        ))}
-      </div>
-    </SkeletonRegion>
-  );
-}

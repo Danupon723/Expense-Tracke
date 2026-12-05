@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  categorySlots,
   currentYearMonth,
   groupByMonth,
   inMonth,
   groupExpensesByCategory,
   lastNMonths,
   monthRange,
+  percentChange,
   resolveMonth,
   shiftMonth,
   summarize,
@@ -204,5 +206,40 @@ describe("29 กุมภาพันธ์ (ปีอธิกสุรทิ�
       ["2028-02", 0, 99.5],
       ["2028-03", 10, 0],
     ]);
+  });
+});
+
+describe("percentChange", () => {
+  it("มากขึ้น/น้อยลง คิดเป็น % ของเดือนก่อน", () => {
+    expect(percentChange(150, 100)).toEqual({ direction: "up", percent: 50 });
+    expect(percentChange(75, 100)).toEqual({ direction: "down", percent: 25 });
+  });
+  it("เท่าเดิม (รวมทั้งสองเดือนเป็น 0)", () => {
+    expect(percentChange(100, 100)).toEqual({ direction: "same", percent: 0 });
+    expect(percentChange(0, 0)).toEqual({ direction: "same", percent: 0 });
+  });
+  it("เดือนก่อนเป็น 0 แต่เดือนนี้มี → เทียบ % ไม่ได้", () => {
+    expect(percentChange(500, 0)).toEqual({ direction: "none", percent: 0 });
+  });
+  it("ยอดติดลบ (คงเหลือ) เทียบด้วยค่าสัมบูรณ์ของเดือนก่อน", () => {
+    expect(percentChange(-50, -100)).toEqual({ direction: "up", percent: 50 });
+    expect(percentChange(100, -100)).toEqual({ direction: "up", percent: 200 });
+  });
+  it("ไม่เพี้ยนจากทศนิยม float", () => {
+    expect(percentChange(0.3, 0.1 + 0.2)).toEqual({ direction: "same", percent: 0 });
+  });
+});
+
+describe("categorySlots", () => {
+  it("เรียงตามชื่อ เฉพาะรายจ่าย — ตรงกับสีใน groupExpensesByCategory", () => {
+    const cats = [
+      { id: "b", name: "เดินทาง", type: "expense" as const },
+      { id: "a", name: "อาหาร", type: "expense" as const },
+      { id: "i", name: "เงินเดือน", type: "income" as const },
+    ];
+    const slots = categorySlots(cats);
+    expect(slots.get("b")).toBe(0);
+    expect(slots.get("a")).toBe(1);
+    expect(slots.has("i")).toBe(false);
   });
 });

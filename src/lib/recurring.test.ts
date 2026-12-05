@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { daysInMonth, describeSchedule, nextOccurrence, occurrenceInMonth, type RecurringRule } from "./recurring";
+import {
+  daysBetween,
+  daysInMonth,
+  describeSchedule,
+  nextOccurrence,
+  occurrenceInMonth,
+  relativeDays,
+  type RecurringRule,
+} from "./recurring";
 import { recurringInputSchema } from "./validation/recurring";
 
 describe("daysInMonth / occurrenceInMonth", () => {
@@ -126,5 +134,17 @@ describe("recurringInputSchema", () => {
 
   it("ปฏิเสธวันเริ่มที่ไม่มีจริง (29 ก.พ. ปีปกติ)", () => {
     expect(recurringInputSchema.safeParse({ ...valid, startDate: "2027-02-29" }).success).toBe(false);
+  });
+});
+
+describe("relativeDays / daysBetween", () => {
+  it("วันนี้ พรุ่งนี้ อีก N วัน", () => {
+    expect(relativeDays("2026-12-05", "2026-12-05")).toBe("วันนี้");
+    expect(relativeDays("2026-12-06", "2026-12-05")).toBe("พรุ่งนี้");
+    expect(relativeDays("2026-12-15", "2026-12-05")).toBe("อีก 10 วัน");
+  });
+  it("ข้ามเดือน/ปี และเดือนกุมภาพันธ์", () => {
+    expect(daysBetween("2026-12-25", "2027-01-05")).toBe(11);
+    expect(daysBetween("2028-02-28", "2028-03-01")).toBe(2); // ปีอธิกสุรทิน
   });
 });

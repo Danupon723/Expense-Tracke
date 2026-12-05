@@ -7,7 +7,7 @@ export const THEME_STORAGE_KEY = "theme";
 export const THEME_PREFERENCES: ThemePreference[] = ["light", "dark", "system"];
 
 /** สี theme-color ของแถบ browser/แถบสถานะ — ตรงกับสีพื้น navbar ในแต่ละธีม */
-export const THEME_COLORS: Record<ResolvedTheme, string> = { light: "#ffffff", dark: "#18181b" };
+export const THEME_COLORS: Record<ResolvedTheme, string> = { light: "#ffffff", dark: "#1a1a26" };
 
 /** ค่าที่อ่านจาก localStorage อาจเป็นอะไรก็ได้ → ไม่รู้จัก = ตามระบบ (ค่าเริ่มต้น) */
 export function parsePreference(value: unknown): ThemePreference {

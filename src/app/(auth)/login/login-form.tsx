@@ -37,7 +37,7 @@ export function LoginForm({ next, notice, success }: { next?: string; notice?: s
           error={state.fieldErrors?.password}
         />
         <p className="mt-1 text-right text-sm">
-          <Link href="/forgot-password" className="font-medium text-emerald-700 hover:underline">
+          <Link href="/forgot-password" className="font-medium text-brand-700 hover:underline">
             ลืมรหัสผ่าน?
           </Link>
         </p>

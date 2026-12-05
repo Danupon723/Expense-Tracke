@@ -2,12 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Amount } from "@/components/amount";
 import { BudgetProgress } from "@/components/budget-progress";
+import { CategoryTile } from "@/components/category-tile";
+import { QuickAddButton } from "@/components/quick-add/quick-add-trigger";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ExpenseIcon, IncomeIcon } from "@/components/ui/icons";
+import { LoadError } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { buildBudgetRows, type BudgetRow } from "@/lib/budget";
 import { fetchBudgets, type BudgetsResult } from "@/lib/budget-data";
-import { generateDueRecurring } from "@/lib/recurring-data";
+import { cn } from "@/lib/cn";
 import {
+  categorySlots,
   currentYearMonth,
   formatThaiMonth,
   groupByMonth,
@@ -15,15 +26,21 @@ import {
   inMonth,
   lastNMonths,
   monthRange,
+  percentChange,
   resolveMonth,
+  shiftMonth,
   summarize,
   type TxLike,
 } from "@/lib/dashboard";
-import { formatTHB } from "@/lib/format";
+import { formatThaiDate, todayInBangkok } from "@/lib/format";
+import { buildInsights } from "@/lib/insights";
+import { generateDueRecurring } from "@/lib/recurring-data";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/types/database";
 
 import { ExpenseDonut, IncomeExpenseBars } from "./charts";
+import { InsightsCard } from "./insights-card";
+import { StatCard } from "./stat-card";
 import { MonthPicker } from "./month-picker";
 
 export const metadata: Metadata = {
@@ -32,8 +49,11 @@ export const metadata: Metadata = {
 };
 
 const MONTHS_IN_BAR_CHART = 6;
+const RECENT_COUNT = 5;
 /** Supabase (PostgREST) ส่งได้สูงสุด 1000 แถวต่อ request โดยค่าเริ่มต้น → ดึงทีละหน้า */
 const PAGE_SIZE = 1000;
+
+type RecentTx = { id: string; type: "income" | "expense"; amount: number; category_id: string | null; note: string | null; occurred_on: string };
 
 export default function DashboardPage(props: PageProps<"/dashboard">) {
   return (
@@ -70,92 +90,193 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
 
   const currentMonth = currentYearMonth(); // ตามเวลา Asia/Bangkok (ไม่ใช่ UTC ของเซิร์ฟเวอร์)
   const month = resolveMonth(params.month, currentMonth);
-  const months = lastNMonths(month, MONTHS_IN_BAR_CHART);
+  const months = lastNMonths(month, MONTHS_IN_BAR_CHART); // รวมเดือนก่อนหน้า (ไว้เทียบ) แล้ว
+  const prevMonth = shiftMonth(month, -1);
 
   const supabase = await createClient();
   let transactions: TxLike[];
   let categories: Category[];
   let budgetsRes: BudgetsResult;
+  let recent: RecentTx[];
   try {
-    const [txs, cats, budgets] = await Promise.all([
+    const [txs, cats, budgets, recentRes] = await Promise.all([
       fetchTransactions(supabase, monthRange(months[0]).start, monthRange(month).end),
       supabase.from("categories").select("id, name, type"),
       fetchBudgets(supabase), // ไม่ throw — ถ้าพัง เฉพาะส่วนงบประมาณแสดงข้อความแทน
+      // รายการล่าสุดของเดือนที่เลือก (ไม่เกินสิ้นเดือนนั้น)
+      supabase
+        .from("transactions")
+        .select("id, type, amount, category_id, note, occurred_on")
+        .lt("occurred_on", monthRange(month).end)
+        .order("occurred_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(RECENT_COUNT),
     ]);
     if (cats.error) throw cats.error;
+    if (recentRes.error) throw recentRes.error;
     transactions = txs;
     categories = cats.data as Category[];
     budgetsRes = budgets;
+    recent = (recentRes.data ?? []).map((r) => ({ ...r, amount: Number(r.amount) })) as RecentTx[];
   } catch (error) {
     const e = error as { code?: string; message?: string };
     console.error("[dashboard]", e.code, e.message);
     return (
-      <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-        โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้านี้อีกครั้ง
-      </p>
+      <>
+        <PageHeader title="แดชบอร์ด" />
+        <LoadError what="แดชบอร์ด" />
+      </>
     );
   }
 
   // รวมยอดฝั่ง server — ส่งไป client เฉพาะข้อมูลสรุป
   const monthTxs = transactions.filter((t) => inMonth(t, month));
+  const prevTxs = transactions.filter((t) => inMonth(t, prevMonth));
   const totals = summarize(monthTxs);
+  const prevTotals = summarize(prevTxs);
+  const hasPrev = prevTxs.length > 0;
   const slices = groupExpensesByCategory(monthTxs, categories);
   const bars = groupByMonth(transactions, months);
   const hasBarData = bars.some((b) => b.income > 0 || b.expense > 0);
   const monthLabel = formatThaiMonth(month);
   const budgetRows = budgetsRes.ok ? buildBudgetRows(budgetsRes.budgets, monthTxs, categories) : [];
+  const slotOf = categorySlots(categories);
+  const catOf = new Map(categories.map((c) => [c.id, c]));
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-zinc-900">แดชบอร์ด</h1>
-          <p className="text-sm text-zinc-500">สรุปประจำเดือน{monthLabel}</p>
-        </div>
-        <MonthPicker month={month} currentMonth={currentMonth} />
-      </div>
+      <PageHeader
+        title="แดชบอร์ด"
+        description={`สรุปประจำเดือน${monthLabel}`}
+        actions={
+          <>
+            <MonthPicker month={month} currentMonth={currentMonth} />
+          </>
+        }
+      />
 
-      <section aria-label="สรุปยอด" className="mt-6 grid gap-3 sm:grid-cols-3">
-        <StatCard label="รายรับรวม" value={totals.income} color="var(--series-income)" />
-        <StatCard label="รายจ่ายรวม" value={totals.expense} color="var(--series-expense)" />
+      <section aria-label="สรุปยอด" className="grid gap-3 md:grid-cols-3">
         <StatCard
-          label="ยอดคงเหลือ"
+          kind="income"
+          label="รายรับรวม"
+          value={totals.income}
+          change={hasPrev ? percentChange(totals.income, prevTotals.income) : null}
+          prevLabel={formatThaiMonth(prevMonth)}
+          goodWhenUp
+        />
+        <StatCard
+          kind="expense"
+          label="รายจ่ายรวม"
+          value={totals.expense}
+          change={hasPrev ? percentChange(totals.expense, prevTotals.expense) : null}
+          prevLabel={formatThaiMonth(prevMonth)}
+          goodWhenUp={false}
+        />
+        <StatCard
+          kind="balance"
+          label="คงเหลือ"
           value={totals.balance}
+          change={hasPrev ? percentChange(totals.balance, prevTotals.balance) : null}
+          prevLabel={formatThaiMonth(prevMonth)}
+          goodWhenUp
           note={totals.balance < 0 ? "รายจ่ายมากกว่ารายรับ" : undefined}
         />
       </section>
 
+      {monthTxs.length > 0 && (
+        <InsightsCard
+          monthLabel={monthLabel}
+          insights={buildInsights({ month, today: todayInBangkok(), current: monthTxs, previous: prevTxs, categories })}
+        />
+      )}
+
       {monthTxs.length === 0 ? (
-        <EmptyMonth monthLabel={monthLabel} />
+        <EmptyState
+          className="mt-6"
+          title={`ยังไม่มีรายการในเดือน${monthLabel}`}
+          description="บันทึกรายรับหรือรายจ่ายรายการแรก แล้วสรุปและกราฟจะปรากฏที่นี่"
+          action={
+            <QuickAddButton />
+          }
+        />
       ) : (
-        <section aria-labelledby="donut-heading" className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
-          <h2 id="donut-heading" className="mb-4 font-semibold text-zinc-900">
-            สัดส่วนรายจ่ายตามหมวดหมู่
-          </h2>
-          {slices.length > 0 ? (
-            <ExpenseDonut slices={slices} total={totals.expense} />
-          ) : (
-            <p className="py-8 text-center text-zinc-500">เดือนนี้ยังไม่มีรายจ่าย</p>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <Card as="section" aria-labelledby="donut-heading" className="min-w-0">
+            <CardHeader title={<span id="donut-heading">สัดส่วนรายจ่ายตามหมวดหมู่</span>} />
+            {slices.length > 0 ? (
+              <ExpenseDonut slices={slices} total={totals.expense} />
+            ) : (
+              <p className="py-8 text-center text-ink-soft">เดือนนี้ยังไม่มีรายจ่าย</p>
+            )}
+          </Card>
+
+          {hasBarData && (
+            <Card as="section" aria-labelledby="bars-heading" className="min-w-0">
+              <CardHeader
+                title={<span id="bars-heading">รายรับ vs รายจ่าย {MONTHS_IN_BAR_CHART} เดือนล่าสุด</span>}
+                description={`${formatThaiMonth(months[0], "short")} – ${formatThaiMonth(month, "short")}`}
+              />
+              <IncomeExpenseBars data={bars} />
+            </Card>
           )}
-        </section>
+        </div>
       )}
 
-      <BudgetSection rows={budgetRows} result={budgetsRes} monthLabel={monthLabel} />
-
-      {hasBarData && (
-        <section aria-labelledby="bars-heading" className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
-          <h2 id="bars-heading" className="font-semibold text-zinc-900">
-            รายรับ vs รายจ่าย {MONTHS_IN_BAR_CHART} เดือนล่าสุด
-          </h2>
-          <p className="text-sm text-zinc-500">
-            {formatThaiMonth(months[0], "short")} – {formatThaiMonth(month, "short")}
-          </p>
-          <div className="mt-2">
-            <IncomeExpenseBars data={bars} />
-          </div>
-        </section>
-      )}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <RecentSection recent={recent} catOf={catOf} slotOf={slotOf} />
+        <BudgetSection rows={budgetRows} result={budgetsRes} monthLabel={monthLabel} slotOf={slotOf} />
+      </div>
     </>
+  );
+}
+
+function RecentSection({
+  recent,
+  catOf,
+  slotOf,
+}: {
+  recent: RecentTx[];
+  catOf: Map<string, Category>;
+  slotOf: Map<string, number>;
+}) {
+  return (
+    <Card as="section" aria-labelledby="recent-heading" className="min-w-0">
+      <CardHeader
+        title={<span id="recent-heading">รายการล่าสุด</span>}
+        action={
+          <Link href="/transactions" className="shrink-0 text-sm font-medium text-brand-700 hover:underline">
+            ดูทั้งหมด
+          </Link>
+        }
+      />
+      {recent.length === 0 ? (
+        <p className="py-6 text-center text-ink-soft">ยังไม่มีรายการ — เริ่มบันทึกรายการแรกได้เลย</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {recent.map((t) => {
+            const cat = t.category_id ? catOf.get(t.category_id) : undefined;
+            const name = cat?.name ?? "ไม่ระบุหมวดหมู่";
+            return (
+              <li key={t.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <CategoryTile name={name} type={t.type} slot={cat ? slotOf.get(cat.id) : null} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-ink">{name}</p>
+                  <p className="truncate text-sm text-ink-soft">
+                    {formatThaiDate(t.occurred_on)}
+                    {t.note ? ` · ${t.note}` : ""}
+                  </p>
+                </div>
+                <span className={cn("flex items-center gap-1 font-semibold", t.type === "income" ? "text-income-700" : "text-expense-600")}>
+                  {t.type === "income" ? <IncomeIcon className="size-4" /> : <ExpenseIcon className="size-4" />}
+                  <span className="sr-only">{t.type === "income" ? "รายรับ" : "รายจ่าย"}</span>
+                  <Amount value={t.amount} type={t.type} />
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -163,100 +284,77 @@ function BudgetSection({
   rows,
   result,
   monthLabel,
+  slotOf,
 }: {
   rows: BudgetRow[];
   result: BudgetsResult;
   monthLabel: string;
+  slotOf: Map<string, number>;
 }) {
   const over = rows.filter((r) => r.status === "over").length;
   const warning = rows.filter((r) => r.status === "warning").length;
 
   return (
-    <section aria-labelledby="budget-heading" className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="budget-heading" className="font-semibold text-zinc-900">
-          งบประมาณ
-        </h2>
-        <Link href="/budgets" className="text-sm font-medium text-emerald-700 hover:underline">
-          {rows.length > 0 ? "จัดการงบ" : "ตั้งงบประมาณ"}
-        </Link>
-      </div>
+    <Card as="section" aria-labelledby="budget-heading" className="min-w-0">
+      <CardHeader
+        title={<span id="budget-heading">งบประมาณ</span>}
+        description={rows.length > 0 ? `เดือน${monthLabel}` : undefined}
+        action={
+          <Link href="/budgets" className="shrink-0 text-sm font-medium text-brand-700 hover:underline">
+            {rows.length > 0 ? "จัดการงบ" : "ตั้งงบประมาณ"}
+          </Link>
+        }
+      />
 
       {!result.ok ? (
-        <p className="mt-3 text-sm text-zinc-600">
+        <p className="text-sm text-ink-soft">
           {result.reason === "missing"
             ? "ระบบงบประมาณยังไม่พร้อมใช้งาน"
-            : "โหลดข้อมูลงบประมาณไม่สำเร็จ กรุณารีเฟรชหน้านี้"}
+            : "โหลดข้อมูลงบประมาณไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง"}
         </p>
       ) : rows.length === 0 ? (
-        <p className="mt-3 text-sm text-zinc-600">
+        <p className="text-sm text-ink-soft">
           ยังไม่ได้ตั้งงบประมาณ — ตั้งงบต่อหมวดเพื่อติดตามว่าใช้ไปเท่าไรในแต่ละเดือน
         </p>
       ) : (
         <>
-          <p className="mt-1 text-sm text-zinc-600">
-            เดือน{monthLabel}
-            {over > 0 && <span className="font-medium text-red-700"> · ⛔ เกินงบ {over} หมวด</span>}
-            {warning > 0 && <span className="font-medium text-amber-800"> · ⚠ ใกล้เต็มงบ {warning} หมวด</span>}
-          </p>
-          <ul className="mt-4 grid gap-5 md:grid-cols-2">
+          {(over > 0 || warning > 0) && (
+            <p className="mb-4 flex flex-wrap gap-2">
+              {over > 0 && <Badge tone="danger">เกินงบ {over} หมวด</Badge>}
+              {warning > 0 && <Badge tone="warning">ใกล้เต็มงบ {warning} หมวด</Badge>}
+            </p>
+          )}
+          <ul className="space-y-5">
             {rows.map((r) => (
               <li key={r.id}>
-                <BudgetProgress name={r.name} usage={r} />
+                <BudgetProgress name={r.name} usage={r} tileSlot={slotOf.get(r.categoryId) ?? null} />
               </li>
             ))}
           </ul>
         </>
       )}
-    </section>
-  );
-}
-
-function StatCard({ label, value, color, note }: { label: string; value: number; color?: string; note?: string }) {
-  return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-      <p className="flex items-center gap-2 text-sm text-zinc-600">
-        {color && <span aria-hidden className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: color }} />}
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{formatTHB(value)}</p>
-      {note && (
-        <p className="mt-1 flex items-center gap-1 text-sm font-medium text-red-700">
-          <span aria-hidden>▼</span>
-          {note}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function EmptyMonth({ monthLabel }: { monthLabel: string }) {
-  return (
-    <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
-      <p className="text-lg font-medium text-zinc-700">ยังไม่มีรายการในเดือน{monthLabel}</p>
-      <p className="mt-1 text-sm text-zinc-500">เพิ่มรายรับหรือรายจ่ายเพื่อดูสรุปและกราฟ</p>
-      <Link
-        href="/transactions"
-        className="mt-5 inline-flex rounded-lg bg-emerald-700 px-4 py-2.5 font-medium text-white transition hover:bg-emerald-800"
-      >
-        + เพิ่มรายการ
-      </Link>
-    </div>
+    </Card>
   );
 }
 
 function DashboardSkeleton() {
   return (
-    <div aria-busy="true" aria-label="กำลังโหลดแดชบอร์ด">
-      <div className="h-8 w-40 animate-pulse rounded bg-zinc-200" />
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+    <SkeletonRegion label="กำลังโหลดแดชบอร์ด">
+      <Skeleton className="h-9 w-48" />
+      <Skeleton className="mt-2 h-5 w-64" />
+      <div className="mt-6 grid gap-3 md:grid-cols-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
+          <Skeleton key={i} className="h-36 rounded-2xl" />
         ))}
       </div>
-      <div className="mt-6 h-64 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
-      <div className="mt-6 h-80 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
-      <span className="sr-only">กำลังโหลด...</span>
-    </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-96 rounded-2xl" />
+        <Skeleton className="h-96 rounded-2xl" />
+      </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-72 rounded-2xl" />
+      </div>
+    </SkeletonRegion>
   );
 }

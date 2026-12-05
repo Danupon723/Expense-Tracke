@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatThaiMonth, shiftMonth, type YearMonth } from "@/lib/dashboard";
 
 const MONTH_NAMES = Array.from({ length: 12 }, (_, i) =>
@@ -14,9 +15,9 @@ const MONTH_NAMES = Array.from({ length: 12 }, (_, i) =>
 const YEARS_BACK = 5;
 
 const selectClass =
-  "rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20";
+  "min-h-10 rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/25";
 const navClass =
-  "inline-flex size-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition hover:bg-zinc-50";
+  "inline-flex size-10 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink transition-colors hover:bg-sunken";
 
 /** เลือกเดือน/ปี — ค่าอยู่ใน URL (?month=YYYY-MM) แชร์ลิงก์/กด back ได้ */
 export function MonthPicker({ month, currentMonth }: { month: YearMonth; currentMonth: YearMonth }) {
@@ -42,7 +43,7 @@ export function MonthPicker({ month, currentMonth }: { month: YearMonth; current
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={isPending}>
       <Link href={href(prev)} scroll={false} className={navClass} aria-label={`เดือนก่อนหน้า (${formatThaiMonth(prev)})`}>
-        ‹
+        <ChevronLeftIcon />
       </Link>
 
       <label className="sr-only" htmlFor="month-select">เดือน</label>
@@ -78,16 +79,16 @@ export function MonthPicker({ month, currentMonth }: { month: YearMonth; current
 
       {hasNext ? (
         <Link href={href(next)} scroll={false} className={navClass} aria-label={`เดือนถัดไป (${formatThaiMonth(next)})`}>
-          ›
+          <ChevronRightIcon />
         </Link>
       ) : (
         <span className={`${navClass} cursor-not-allowed opacity-40`} aria-hidden>
-          ›
+          <ChevronRightIcon />
         </span>
       )}
 
       {month !== currentMonth && (
-        <Link href={pathname} scroll={false} className="ml-1 text-sm font-medium text-emerald-700 hover:underline">
+        <Link href={pathname} scroll={false} className="ml-1 text-sm font-medium text-brand-700 hover:underline">
           เดือนนี้
         </Link>
       )}

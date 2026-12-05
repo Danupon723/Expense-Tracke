@@ -114,14 +114,19 @@ export function summarize(transactions: TxLike[]): Totals {
  * ทุกเดือนสีเดิม — หมวดที่เกิน 8 ช่องรวมเป็น "อื่นๆ" (สีเทา)
  * รายการที่ไม่ได้ระบุหมวด หรือหมวดถูกลบไปแล้ว → "ไม่ระบุหมวดหมู่" (สีเทา)
  */
+/** ช่องสี (0–7) ของหมวดรายจ่ายแต่ละหมวด — เรียงตามชื่อ ได้ช่องเดิมทุกเดือน (หมวดที่เกิน 8 ไม่มีช่อง) */
+export function categorySlots(categories: CategoryLike[]): Map<string, number> {
+  const expenseCategories = categories
+    .filter((c) => c.type === "expense")
+    .sort((a, b) => a.name.localeCompare(b.name, "th") || a.id.localeCompare(b.id));
+  return new Map(expenseCategories.map((c, i) => [c.id, i]));
+}
+
 export function groupExpensesByCategory(
   transactions: TxLike[],
   categories: CategoryLike[],
 ): CategorySlice[] {
-  const expenseCategories = categories
-    .filter((c) => c.type === "expense")
-    .sort((a, b) => a.name.localeCompare(b.name, "th") || a.id.localeCompare(b.id));
-  const slotOf = new Map(expenseCategories.map((c, i) => [c.id, i]));
+  const slotOf = categorySlots(categories);
   const nameOf = new Map(categories.map((c) => [c.id, c.name]));
 
   const sums = new Map<string, number>();
@@ -169,4 +174,23 @@ export function groupByMonth(transactions: TxLike[], months: YearMonth[]): Month
       expense: toBaht(b.expense),
     };
   });
+}
+
+// ---------------------------------------------------------------- เทียบเดือนก่อน
+
+export type Change = {
+  /** up = มากขึ้น, down = น้อยลง, same = เท่าเดิม, none = เดือนก่อนเป็น 0 (เทียบเป็น % ไม่ได้) */
+  direction: "up" | "down" | "same" | "none";
+  /** เปอร์เซ็นต์ที่เปลี่ยน (ค่าบวกเสมอ ปัดเป็นจำนวนเต็ม; none = 0) */
+  percent: number;
+};
+
+/** เทียบยอดเดือนนี้กับเดือนก่อน — คิดเป็นสตางค์ ไม่ให้ float เพี้ยน */
+export function percentChange(current: number, previous: number): Change {
+  const c = toSatang(current);
+  const p = toSatang(previous);
+  if (c === p) return { direction: "same", percent: 0 };
+  if (p === 0) return { direction: "none", percent: 0 };
+  const pct = Math.round((Math.abs(c - p) / Math.abs(p)) * 100);
+  return { direction: c > p ? "up" : "down", percent: pct };
 }

@@ -1,16 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Thai } from "next/font/google";
+import { Anuphan } from "next/font/google";
 
 import { InstallPromptListener } from "@/components/install-prompt-listener";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { ThemeSync } from "@/components/theme-sync";
+import { ToastProvider } from "@/components/ui/toast";
+import { PRIVACY_INIT_SCRIPT } from "@/lib/privacy";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 
 import "./globals.css";
 
 // ฟอนต์ที่มีอักษรไทย (และละติน) — โหลดผ่าน next/font จึง self-host ไม่เรียก Google ตอนใช้งาน
-const notoSansThai = Noto_Sans_Thai({
-  variable: "--font-noto-sans-thai",
+const anuphan = Anuphan({
+  variable: "--font-anuphan",
   subsets: ["thai", "latin"],
   display: "swap",
 });
@@ -51,19 +53,21 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: สคริปต์ด้านล่างเติม class light/dark บน <html> ก่อน React hydrate
-    <html lang="th" className={`${notoSansThai.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="th" className={`${anuphan.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {/* ตั้งธีมก่อนวาดหน้า กันหน้าจอกะพริบสว่าง (อ่านค่าที่เลือกจาก localStorage, ค่าเริ่มต้น = ตามระบบ) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* โหมดซ่อนยอดเงิน: ตั้ง data-privacy ก่อนวาดหน้า กันยอดแว้บให้เห็นตอนโหลด */}
+        <script dangerouslySetInnerHTML={{ __html: PRIVACY_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <a
           href="#main"
-          className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-medium text-emerald-700 shadow focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          className="sr-only z-50 rounded-lg bg-surface px-4 py-2 font-medium text-brand-700 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
           ข้ามไปยังเนื้อหาหลัก
         </a>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
         <ServiceWorkerRegister />
         {/* ดัก beforeinstallprompt ตั้งแต่หน้าแรก (เช่น /login) ให้ปุ่ม "ติดตั้งแอป" ใน navbar ใช้หลัง login */}
         <InstallPromptListener />

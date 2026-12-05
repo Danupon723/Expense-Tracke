@@ -16,6 +16,7 @@ import {
 
 import { useSyncExternalStore } from "react";
 
+import { Amount } from "@/components/amount";
 import { getResolvedSnapshot, getServerResolved, subscribe } from "@/components/theme-store";
 import { CHART_CHROME, categoryColor, seriesColors } from "@/lib/chart-colors";
 import type { CategorySlice, MonthBar } from "@/lib/dashboard";
@@ -34,7 +35,7 @@ const formatPercent = (p: number) =>
 
 function TooltipBox({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm shadow-lg">{children}</div>
+    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-pop">{children}</div>
   );
 }
 
@@ -47,7 +48,7 @@ function Swatch({ color }: { color: string }) {
 export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total: number }) {
   const { theme, chrome } = useChartTheme();
   return (
-    <div className="grid items-center gap-6 sm:grid-cols-[200px_1fr]">
+    <div className="grid items-center gap-6 sm:grid-cols-[200px_1fr] lg:grid-cols-1 xl:grid-cols-[200px_1fr]">
       <div
         className="relative mx-auto h-[200px] w-[200px]"
         role="img"
@@ -81,8 +82,8 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
                       <Swatch color={categoryColor(s.colorSlot, theme)} />
                       {s.name}
                     </div>
-                    <div className="mt-0.5 tabular-nums text-zinc-600">
-                      {formatTHB(s.amount)} · {formatPercent(s.percent)}
+                    <div className="mt-0.5 text-zinc-600">
+                      <Amount value={s.amount} /> · {formatPercent(s.percent)}
                     </div>
                   </TooltipBox>
                 );
@@ -92,8 +93,8 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
         </ResponsiveContainer>
         {/* ยอดรวมกลางวง */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xs text-zinc-500">รายจ่ายรวม</span>
-          <span className="text-base font-semibold tabular-nums text-zinc-900">{formatTHB(total)}</span>
+          <span className="text-xs text-ink-soft">รายจ่ายรวม</span>
+          <Amount value={total} className="text-base font-semibold text-zinc-900" />
         </div>
       </div>
 
@@ -107,7 +108,7 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
             <th scope="col" className="pb-2 text-right font-medium">สัดส่วน</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-100">
+        <tbody className="divide-y divide-line">
           {slices.map((s) => (
             <tr key={s.key}>
               <td className="py-2">
@@ -116,7 +117,7 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
                   {s.name}
                 </span>
               </td>
-              <td className="py-2 text-right tabular-nums text-zinc-900">{formatTHB(s.amount)}</td>
+              <td className="py-2 text-right text-zinc-900"><Amount value={s.amount} /></td>
               <td className="py-2 text-right tabular-nums text-zinc-600">{formatPercent(s.percent)}</td>
             </tr>
           ))}
@@ -172,12 +173,12 @@ export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
                           <Swatch color={s.color} />
                           {s.name}
                         </span>
-                        <span className="tabular-nums text-zinc-900">{formatTHB(row[s.key])}</span>
+                        <Amount value={row[s.key]} className="text-zinc-900" />
                       </div>
                     ))}
-                    <div className="mt-1 flex justify-between gap-4 border-t border-zinc-100 pt-1 text-zinc-600">
+                    <div className="mt-1 flex justify-between gap-4 border-t border-line pt-1 text-zinc-600">
                       <span>คงเหลือ</span>
-                      <span className="tabular-nums font-medium text-zinc-900">{formatTHB(net)}</span>
+                      <Amount value={net} className="font-medium text-zinc-900" />
                     </div>
                   </TooltipBox>
                 );
@@ -218,13 +219,13 @@ export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
                 <th scope="col" className="py-2 text-right font-medium">คงเหลือ</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 tabular-nums">
+            <tbody className="divide-y divide-line">
               {data.map((row) => (
                 <tr key={row.month}>
                   <th scope="row" className="py-2 text-left font-normal text-zinc-900">{row.label}</th>
-                  <td className="py-2 text-right text-zinc-900">{formatTHB(row.income)}</td>
-                  <td className="py-2 text-right text-zinc-900">{formatTHB(row.expense)}</td>
-                  <td className="py-2 text-right text-zinc-900">{formatTHB(row.income - row.expense)}</td>
+                  <td className="py-2 text-right text-zinc-900"><Amount value={row.income} /></td>
+                  <td className="py-2 text-right text-zinc-900"><Amount value={row.expense} /></td>
+                  <td className="py-2 text-right text-zinc-900"><Amount value={row.income - row.expense} /></td>
                 </tr>
               ))}
             </tbody>

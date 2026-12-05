@@ -1,7 +1,7 @@
 // สีกราฟ — มาจาก reference palette ของ dataviz skill (ผ่าน validator แล้วทั้งสองธีม: CVD-safe, ลำดับคงที่)
 // ห้ามสุ่มหรือวนสี: หมวดที่ 9+ ถูกรวมเป็น "อื่นๆ" (สีเทา) ใน groupExpensesByCategory
 // ธีมสว่าง: บางสี contrast < 3:1 บนพื้นขาว → มีตาราง/ป้ายกำกับคู่กราฟเสมอ
-// ธีมมืด: สีชุดเดียวกัน (hue/ลำดับเดิม) ปรับความสว่างให้เข้ากับพื้นมืด — ทุกสี ≥ 3:1 บน #18181b
+// ธีมมืด: สีชุดเดียวกัน (hue/ลำดับเดิม) ปรับความสว่างให้เข้ากับพื้นมืด — ทุกสี ≥ 3:1 บน #1a1a26
 
 import type { ResolvedTheme } from "./theme";
 
@@ -17,8 +17,8 @@ const NEUTRAL: Record<ResolvedTheme, string> = { light: "#a1a1aa", dark: "#8b8b9
 
 /** สีโครงกราฟ (แกน เส้นกริด พื้นหลังกราฟ แถบ hover) — ข้อความแกนผ่าน 4.5:1 ทั้งสองธีม */
 export const CHART_CHROME: Record<ResolvedTheme, { axisText: string; grid: string; surface: string; cursor: string }> = {
-  light: { axisText: "#52525b", grid: "#e4e4e7", surface: "#ffffff", cursor: "#f4f4f5" },
-  dark: { axisText: "#c4c4cc", grid: "#3f3f46", surface: "#18181b", cursor: "#27272a" },
+  light: { axisText: "#54546a", grid: "#e0e0e8", surface: "#ffffff", cursor: "#eeeef3" },
+  dark: { axisText: "#c0c0cc", grid: "#33333f", surface: "#1a1a26", cursor: "#23232f" },
 };
 
 export function categoryColor(slot: number | null, theme: ResolvedTheme = "light"): string {

@@ -110,7 +110,7 @@ export function DeleteAccountForm({ email }: { email: string | null }) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-red-600 px-4 py-2.5 font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-lg bg-danger-600 px-4 py-2.5 font-medium text-white transition hover:bg-danger-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "กำลังลบบัญชี..." : "ลบบัญชีและข้อมูลทั้งหมดถาวร"}
       </button>

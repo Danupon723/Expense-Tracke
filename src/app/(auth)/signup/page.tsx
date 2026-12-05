@@ -17,7 +17,7 @@ export default function SignupPage() {
       footer={
         <>
           มีบัญชีอยู่แล้ว?{" "}
-          <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+          <Link href="/login" className="font-medium text-brand-700 hover:underline">
             เข้าสู่ระบบ
           </Link>
         </>

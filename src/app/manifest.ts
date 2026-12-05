@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 
-/** สีธีม — ตรงกับ navbar (ขาว) และพื้นหลังแอป (zinc-50) */
+/** สีธีม — ตรงกับ navbar (ขาว) และพื้นหลังแอป (canvas) */
 export const THEME_COLOR = "#ffffff";
-export const BACKGROUND_COLOR = "#fafafa";
+export const BACKGROUND_COLOR = "#f6f6f9";
 
 /** Web App Manifest — Next.js เสิร์ฟที่ /manifest.webmanifest และใส่ <link rel="manifest"> ให้เอง */
 export default function manifest(): MetadataRoute.Manifest {

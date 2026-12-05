@@ -2,33 +2,45 @@
 
 import { useState, useTransition } from "react";
 
+import { Amount } from "@/components/amount";
+import { CategoryTile } from "@/components/category-tile";
 import { Modal } from "@/components/modal";
+import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CalendarIcon, PauseIcon, RepeatIcon } from "@/components/ui/icons";
+import { Notice } from "@/components/ui/notice";
+import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/cn";
 import { formatThaiDate, formatTHB } from "@/lib/format";
-import { describeSchedule, nextOccurrence } from "@/lib/recurring";
+import { describeSchedule, nextOccurrence, relativeDays } from "@/lib/recurring";
 import type { Category, Recurring } from "@/types/database";
 
 import { deleteRecurring, setRecurringActive } from "./actions";
 import { RecurringForm } from "./recurring-form";
 
-type Props = { items: Recurring[]; categories: Category[]; today: string };
+type Props = { items: Recurring[]; categories: Category[]; slots: Record<string, number>; today: string };
 
-export function RecurringList({ items, categories, today }: Props) {
+export function RecurringList({ items, categories, slots, today }: Props) {
   const [editing, setEditing] = useState<Recurring | null>(null);
   const [deleting, setDeleting] = useState<Recurring | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [isDeleting, startDelete] = useTransition();
   const [, startToggle] = useTransition();
+  const toast = useToast();
 
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const nameOf = (r: Recurring) => (r.category_id && categoryName.get(r.category_id)) || "ไม่ระบุหมวดหมู่";
+  const slotOf = (r: Recurring) => (r.category_id ? (slots[r.category_id] ?? null) : null);
 
   function toggle(r: Recurring) {
     setTogglingId(r.id);
     setError(null);
     startToggle(async () => {
       const res = await setRecurringActive(r.id, !r.is_active);
-      if (!res.ok) setError(res.error ?? "เปลี่ยนสถานะไม่สำเร็จ");
+      if (!res.ok) setError(res.error ?? "เปลี่ยนสถานะไม่สำเร็จ ลองอีกครั้ง");
+      else toast.show({ tone: "success", title: r.is_active ? "ปิดรายการประจำแล้ว" : "เปิดรายการประจำแล้ว", description: nameOf(r) });
       setTogglingId(null);
     });
   }
@@ -39,33 +51,28 @@ export function RecurringList({ items, categories, today }: Props) {
     startDelete(async () => {
       const res = await deleteRecurring(id);
       if (res.ok) {
-        setDeleting(null);
         setError(null);
+        toast.show({ tone: "success", title: "ลบรายการประจำแล้ว" });
       } else {
-        setError(res.error ?? "ลบไม่สำเร็จ");
-        setDeleting(null);
+        setError(res.error ?? "ลบไม่สำเร็จ ลองอีกครั้ง");
       }
+      setDeleting(null);
     });
   }
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
-        <p className="text-lg font-medium text-zinc-700">ยังไม่มีรายการประจำ</p>
-        <p className="mt-1 text-sm text-zinc-500">
-          เพิ่มรายการที่เกิดทุกเดือน เช่น เงินเดือน ค่าเช่า ค่าโทรศัพท์ ระบบจะบันทึกให้อัตโนมัติเมื่อถึงกำหนด
-        </p>
-      </div>
+      <EmptyState
+        icon={<RepeatIcon className="size-6" />}
+        title="ยังไม่มีรายการประจำ"
+        description="เพิ่มรายการที่เกิดทุกเดือน เช่น เงินเดือน ค่าเช่า ค่าโทรศัพท์ — ระบบจะบันทึกให้อัตโนมัติเมื่อถึงกำหนด ไม่ต้องกรอกซ้ำ"
+      />
     );
   }
 
   return (
     <>
-      {error && (
-        <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <Notice tone="danger" className="mb-3">{error}</Notice>}
 
       <ul className="space-y-3">
         {items.map((r) => {
@@ -76,51 +83,52 @@ export function RecurringList({ items, categories, today }: Props) {
           return (
             <li
               key={r.id}
-              className={`rounded-2xl border bg-white p-4 sm:p-5 ${r.is_active ? "border-zinc-200" : "border-dashed border-zinc-300"}`}
+              className={cn(
+                "rounded-2xl border bg-surface p-4 shadow-card sm:p-5",
+                r.is_active && !ended ? "border-line" : "border-dashed border-line-strong shadow-none",
+              )}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 font-medium text-zinc-900">
+              <div className="flex items-start gap-3">
+                <CategoryTile name={nameOf(r)} type={r.type} slot={slotOf(r)} className={cn(!r.is_active && "opacity-60")} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
                     {nameOf(r)}
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700">
-                      {income ? "รายรับ" : "รายจ่าย"}
-                    </span>
-                    {!r.is_active && (
-                      <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">
-                        ⏸ ปิดใช้งาน
-                      </span>
+                    <Badge tone={income ? "income" : "expense"}>{income ? "รายรับ" : "รายจ่าย"}</Badge>
+                    {/* สถานะ: ไอคอน + ข้อความ เสมอ */}
+                    {!r.is_active ? (
+                      <Badge>
+                        <PauseIcon className="size-3.5" /> ปิดใช้งาน
+                      </Badge>
+                    ) : ended ? (
+                      <Badge tone="warning">สิ้นสุดแล้ว</Badge>
+                    ) : (
+                      <Badge tone="success">เปิดใช้งาน</Badge>
                     )}
                   </p>
-                  <p className="mt-0.5 text-sm text-zinc-600">{describeSchedule(r.day_of_month)}</p>
-                  {r.note && <p className="mt-1 break-words text-sm text-zinc-600">{r.note}</p>}
+                  <p className="mt-0.5 text-sm text-ink-soft">{describeSchedule(r.day_of_month)}</p>
+                  {r.note && <p className="mt-1 break-words text-sm text-ink-soft">{r.note}</p>}
                 </div>
-                <span
-                  className={`whitespace-nowrap text-lg font-semibold tabular-nums ${income ? "text-emerald-700" : "text-rose-600"}`}
-                >
-                  {income ? "+" : "−"}
-                  {formatTHB(r.amount)}
+                <span className={cn("text-lg font-semibold", income ? "text-income-700" : "text-expense-600")}>
+                  <Amount value={r.amount} type={r.type} />
                 </span>
               </div>
 
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-zinc-500">เริ่ม</dt>
-                  <dd className="text-zinc-900">{formatThaiDate(r.start_date)}</dd>
-                </div>
-                <div>
-                  <dt className="text-zinc-500">สิ้นสุด</dt>
-                  <dd className="text-zinc-900">{r.end_date ? formatThaiDate(r.end_date) : "ไม่กำหนด"}</dd>
-                </div>
-                <div>
-                  <dt className="text-zinc-500">ครั้งถัดไป</dt>
-                  <dd className="text-zinc-900">
-                    {!r.is_active ? "—" : ended ? "สิ้นสุดแล้ว" : formatThaiDate(next!)}
-                  </dd>
-                </div>
-              </dl>
+              {/* ถัดไปเมื่อไร — จุดที่คนอยากรู้ที่สุด จึงเด่นกว่าวันเริ่ม/สิ้นสุด */}
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-sunken px-3 py-2.5 text-sm">
+                <p className="flex items-center gap-2 text-ink">
+                  <CalendarIcon className="size-4 text-ink-soft" />
+                  <span className="text-ink-soft">ครั้งถัดไป</span>
+                  <span className="font-medium">
+                    {!r.is_active ? "ไม่บันทึก (ปิดอยู่)" : ended ? "ไม่มีแล้ว" : `${formatThaiDate(next!)} (${relativeDays(next!, today)})`}
+                  </span>
+                </p>
+                <p className="text-ink-soft">
+                  เริ่ม {formatThaiDate(r.start_date)} · สิ้นสุด {r.end_date ? formatThaiDate(r.end_date) : "ไม่กำหนด"}
+                </p>
+              </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-zinc-700">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
                   <input
                     type="checkbox"
                     role="switch"
@@ -132,7 +140,7 @@ export function RecurringList({ items, categories, today }: Props) {
                   />
                   <span
                     aria-hidden
-                    className="relative h-6 w-11 rounded-full bg-zinc-500 transition peer-checked:bg-emerald-700 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-700 peer-focus-visible:ring-offset-2 peer-disabled:opacity-60 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+                    className="relative h-6 w-11 rounded-full bg-zinc-500 transition-colors peer-checked:bg-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-700 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-disabled:opacity-60 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
                   />
                   {togglingId === r.id ? "กำลังบันทึก..." : r.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}
                 </label>
@@ -141,7 +149,7 @@ export function RecurringList({ items, categories, today }: Props) {
                     type="button"
                     onClick={() => setEditing(r)}
                     aria-label={`แก้ไข ${label}`}
-                    className="inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+                    className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-ink-soft transition-colors hover:bg-sunken hover:text-ink"
                   >
                     แก้ไข
                   </button>
@@ -149,7 +157,7 @@ export function RecurringList({ items, categories, today }: Props) {
                     type="button"
                     onClick={() => setDeleting(r)}
                     aria-label={`ลบ ${label}`}
-                    className="inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-red-700 hover:bg-red-50"
+                    className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-danger-700 transition-colors hover:bg-danger-50"
                   >
                     ลบ
                   </button>
@@ -167,44 +175,31 @@ export function RecurringList({ items, categories, today }: Props) {
             recurring={editing}
             categories={categories}
             today={today}
-            onSaved={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null);
+              toast.show({ tone: "success", title: "บันทึกการแก้ไขแล้ว" });
+            }}
             onCancel={() => setEditing(null)}
           />
         )}
       </Modal>
 
-      <Modal open={deleting !== null} title="ยืนยันการลบรายการประจำ" onClose={() => !isDeleting && setDeleting(null)}>
-        {deleting && (
-          <div className="space-y-4">
-            <p className="text-zinc-600">
-              ต้องการลบรายการประจำ <strong className="text-zinc-900">{nameOf(deleting)}</strong>{" "}
-              {formatTHB(deleting.amount)} ({describeSchedule(deleting.day_of_month)}) ใช่หรือไม่?
-              <br />
-              <span className="text-sm text-zinc-500">
-                รายการที่บันทึกไปแล้วจะยังอยู่ แต่จะไม่ถูกสร้างเพิ่มอีก
-              </span>
+      <ConfirmDialog
+        open={deleting !== null}
+        title="ลบรายการประจำนี้?"
+        description={
+          deleting && (
+            <p>
+              <strong className="text-ink">{nameOf(deleting)}</strong> {formatTHB(deleting.amount)} (
+              {describeSchedule(deleting.day_of_month)}) — รายการที่บันทึกไปแล้วจะยังอยู่ แต่จะไม่ถูกสร้างเพิ่มอีก
             </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleting(null)}
-                disabled={isDeleting}
-                className="flex-1 rounded-lg border border-zinc-300 px-4 py-2.5 font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={isDeleting}
-                className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 font-medium text-white hover:bg-red-700 disabled:opacity-60"
-              >
-                {isDeleting ? "กำลังลบ..." : "ลบรายการประจำ"}
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+          )
+        }
+        confirmLabel="ลบรายการประจำ"
+        loading={isDeleting}
+        onCancel={() => setDeleting(null)}
+        onConfirm={confirmDelete}
+      />
     </>
   );
 }

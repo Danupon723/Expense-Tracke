@@ -4,6 +4,9 @@ import { useState, useTransition, type FormEvent } from "react";
 
 import { MAX_NOTE_LENGTH, type TransactionType } from "@/lib/validation/transaction";
 import type { RecurringField } from "@/lib/validation/recurring";
+import { Button } from "@/components/ui/button";
+import { controlClass } from "@/components/ui/field";
+import { ErrorIcon, ExpenseIcon, IncomeIcon } from "@/components/ui/icons";
 import type { Category, Recurring } from "@/types/database";
 
 import { createRecurring, updateRecurring, type RecurringActionResult } from "./actions";
@@ -18,14 +21,13 @@ type Props = {
 };
 
 const TYPE_OPTIONS: { value: TransactionType; label: string; active: string }[] = [
-  { value: "expense", label: "รายจ่าย", active: "border-rose-500 bg-rose-50 text-rose-700" },
-  { value: "income", label: "รายรับ", active: "border-emerald-500 bg-emerald-50 text-emerald-700" },
+  { value: "expense", label: "รายจ่าย", active: "border-expense-500 bg-expense-50 text-expense-700" },
+  { value: "income", label: "รายรับ", active: "border-income-500 bg-income-50 text-income-700" },
 ];
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
-const inputClass =
-  "mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 outline-none transition placeholder:text-zinc-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 aria-[invalid=true]:border-red-500";
+const inputClass = `mt-1 ${controlClass}`;
 
 export function RecurringForm({ categories, today, recurring, onSaved, onCancel }: Props) {
   const isEdit = Boolean(recurring);
@@ -74,12 +76,12 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
       {recurring && <input type="hidden" name="id" value={recurring.id} />}
 
       {result && !result.ok && result.error && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">
           {result.error}
         </p>
       )}
       {result?.ok && !isEdit && (
-        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p role="status" className="rounded-lg border border-success-200 bg-success-50 px-3 py-2 text-sm text-success-800">
           บันทึกรายการประจำแล้ว
           {result.generated ? ` · สร้างรายการที่ถึงกำหนดแล้ว ${result.generated} รายการ` : ""}
         </p>
@@ -91,8 +93,8 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
           {TYPE_OPTIONS.map((opt) => (
             <label
               key={opt.value}
-              className={`cursor-pointer rounded-lg border px-3 py-2 text-center text-sm font-medium transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-600/30 ${
-                type === opt.value ? opt.active : "border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+              className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-center text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600/40 ${
+                type === opt.value ? opt.active : "border-line-strong text-ink-soft hover:bg-sunken"
               }`}
             >
               <input
@@ -103,6 +105,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
                 onChange={() => changeType(opt.value)}
                 className="sr-only"
               />
+              {opt.value === "income" ? <IncomeIcon className="size-4" /> : <ExpenseIcon className="size-4" />}
               {opt.label}
             </label>
           ))}
@@ -125,7 +128,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
             onChange={(e) => setAmount(e.target.value)}
             aria-invalid={Boolean(fieldError("amount"))}
             aria-describedby={describedBy("amount")}
-            className={`${inputClass} text-right tabular-nums`}
+            className={`${inputClass} text-right money`}
           />
           <FieldError id={id("amount-error")} message={fieldError("amount")} />
         </div>
@@ -175,7 +178,7 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
             </option>
           ))}
         </select>
-        <p id={id("day-hint")} className={`mt-1 text-xs ${longMonthDay ? "font-medium text-amber-800" : "text-zinc-500"}`}>
+        <p id={id("day-hint")} className={`mt-1 text-xs ${longMonthDay ? "font-medium text-warning-800" : "text-zinc-500"}`}>
           {longMonthDay ? "ⓘ " : ""}ถ้าเลือกวันที่ 29–31 เดือนที่สั้นกว่าจะใช้วันสุดท้ายของเดือนแทน (เช่น ก.พ. → 28 หรือ 29, เม.ย. → 30)
         </p>
         <FieldError id={id("dayOfMonth-error")} message={fieldError("dayOfMonth")} />
@@ -244,22 +247,13 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
 
       <div className="flex gap-2">
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isPending}
-            className="flex-1 rounded-lg border border-zinc-300 px-4 py-2.5 font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-60"
-          >
+          <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={isPending}>
             ยกเลิก
-          </button>
+          </Button>
         )}
-        <button
-          type="submit"
-          disabled={isPending}
-          className="flex-1 rounded-lg bg-emerald-700 px-4 py-2.5 font-medium text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <Button type="submit" className="flex-1" loading={isPending} loadingLabel="กำลังบันทึก">
           {isPending ? "กำลังบันทึก..." : isEdit ? "บันทึกการแก้ไข" : "เพิ่มรายการประจำ"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -268,8 +262,9 @@ export function RecurringForm({ categories, today, recurring, onSaved, onCancel 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1 text-sm text-red-600">
-      {message}
+    <p id={id} className="mt-1 flex items-start gap-1.5 text-sm text-danger-600">
+      <ErrorIcon className="mt-0.5 size-4" />
+      <span>{message}</span>
     </p>
   );
 }

@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
+import { buttonClass } from "@/components/ui/button";
+import { ErrorIcon } from "@/components/ui/icons";
+
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
@@ -13,28 +16,22 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
     error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null;
 
   return (
-    <main id="main" className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 text-center">
-        <p className="text-4xl" aria-hidden>
-          ⚠️
+    <main id="main" className="flex flex-1 items-center justify-center bg-canvas px-4 py-16">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-card">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-danger-50 text-danger-700">
+          <ErrorIcon className="size-7" />
+        </span>
+        <h1 className="mt-4 text-xl font-semibold text-ink">หน้านี้ทำงานผิดพลาด</h1>
+        <p className="mt-2 text-ink-soft">
+          เกิดข้อผิดพลาดชั่วคราวฝั่งระบบ ข้อมูลของคุณยังอยู่ครบและปลอดภัย ลองโหลดหน้านี้ใหม่อีกครั้ง
+          หากยังไม่ได้ ให้กลับไปที่แดชบอร์ดก่อน
         </p>
-        <h1 className="mt-3 text-xl font-semibold text-zinc-900">เกิดข้อผิดพลาด</h1>
-        <p className="mt-2 text-zinc-600">
-          ระบบทำงานผิดพลาดชั่วคราว ข้อมูลของคุณยังปลอดภัย กรุณาลองใหม่อีกครั้ง
-        </p>
-        {digest && <p className="mt-2 text-xs text-zinc-500">รหัสอ้างอิง: {digest}</p>}
+        {digest && <p className="mt-2 text-xs text-ink-soft">รหัสอ้างอิง: {digest}</p>}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="rounded-lg bg-emerald-700 px-4 py-2.5 font-medium text-white transition hover:bg-emerald-800"
-          >
-            ลองใหม่
+          <button type="button" onClick={() => retry()} className={buttonClass()}>
+            โหลดหน้านี้ใหม่
           </button>
-          <Link
-            href="/dashboard"
-            className="rounded-lg border border-zinc-300 px-4 py-2.5 font-medium text-zinc-700 transition hover:bg-zinc-50"
-          >
+          <Link href="/dashboard" className={buttonClass({ variant: "secondary" })}>
             กลับหน้าแดชบอร์ด
           </Link>
         </div>

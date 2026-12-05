@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 
+import { buttonClass } from "@/components/ui/button";
+import { WifiOffIcon } from "@/components/ui/icons";
+
 export const metadata: Metadata = { title: "ออฟไลน์" };
 
 /**
@@ -9,20 +12,18 @@ export const metadata: Metadata = { title: "ออฟไลน์" };
  */
 export default function OfflinePage() {
   return (
-    <main id="main" className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 text-center">
-        <p className="text-4xl" aria-hidden>
-          📡
-        </p>
-        <h1 className="mt-3 text-xl font-semibold text-zinc-900">ไม่ได้เชื่อมต่ออินเทอร์เน็ต</h1>
-        <p className="mt-2 text-zinc-600">
-          ข้อมูลรายรับรายจ่ายต้องโหลดจากเซิร์ฟเวอร์ทุกครั้งเพื่อความปลอดภัย กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่
+    <main id="main" className="flex flex-1 items-center justify-center bg-canvas px-4 py-16">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-card">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-info-50 text-info-800">
+          <WifiOffIcon className="size-7" />
+        </span>
+        <h1 className="mt-4 text-xl font-semibold text-ink">ไม่ได้เชื่อมต่ออินเทอร์เน็ต</h1>
+        <p className="mt-2 text-ink-soft">
+          ข้อมูลรายรับรายจ่ายต้องโหลดจากเซิร์ฟเวอร์ทุกครั้งเพื่อความปลอดภัย ตรวจสอบการเชื่อมต่อ
+          Wi-Fi หรืออินเทอร์เน็ตมือถือ แล้วกดลองใหม่
         </p>
         <form method="get" className="mt-6">
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-emerald-700 px-4 py-2.5 font-medium text-white transition hover:bg-emerald-800"
-          >
+          <button type="submit" className={buttonClass({ fullWidth: true })}>
             ลองใหม่
           </button>
         </form>

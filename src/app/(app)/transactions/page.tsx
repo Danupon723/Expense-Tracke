@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { QuickAddButton } from "@/components/quick-add/quick-add-trigger";
+import { LoadError } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
+import { categorySlots } from "@/lib/dashboard";
 import { todayInBangkok } from "@/lib/format";
 import { generateDueRecurring } from "@/lib/recurring-data";
+import { applyTxFilters, hasActiveFilters, parseTxFilters, sumRows, type FilteredTotals } from "@/lib/tx-filters";
 import { createClient } from "@/lib/supabase/server";
 import type { Category, Transaction } from "@/types/database";
 
 import { ExportCsv } from "./export-csv";
-import { TransactionForm } from "./transaction-form";
+import { TransactionFilters } from "./transaction-filters";
 import { TransactionList } from "./transaction-list";
 
 export const metadata: Metadata = {
@@ -19,39 +25,65 @@ export const metadata: Metadata = {
 /** จำนวนรายการล่าสุดที่แสดง (ยังไม่มี pagination) */
 const LIMIT = 200;
 
-export default function TransactionsPage() {
+/** Supabase ส่งได้สูงสุด 1000 แถวต่อ request → ดึงทีละหน้าเพื่อรวมยอดของผลที่กรองให้ครบ */
+const TOTALS_PAGE = 1000;
+
+export default function TransactionsPage(props: PageProps<"/transactions">) {
   return (
-    <>
-      <h1 className="text-2xl font-semibold text-zinc-900">รายการรับจ่าย</h1>
-      <Suspense fallback={<TransactionsSkeleton />}>
-        <TransactionsContent />
-      </Suspense>
-    </>
+    <Suspense fallback={<TransactionsSkeleton />}>
+      <TransactionsContent {...props} />
+    </Suspense>
   );
 }
 
-async function TransactionsContent() {
+async function TransactionsContent({ searchParams }: PageProps<"/transactions">) {
+  const filters = parseTxFilters(await searchParams);
+  const filtered = hasActiveFilters(filters);
   await requireUser(); // verify JWT ก่อนอ่านข้อมูล (RLS กรองแถวอีกชั้น)
   await generateDueRecurring(); // สร้างรายการประจำที่ถึงกำหนด — ล้มเหลวก็แค่ log ไม่บล็อกหน้า
   const supabase = await createClient();
 
-  const [categoriesRes, transactionsRes] = await Promise.all([
+  const today = todayInBangkok();
+
+  const fetchTotals = async (): Promise<FilteredTotals | null> => {
+    if (!filtered) return null;
+    const rows: { type: "income" | "expense"; amount: number | string }[] = [];
+    for (let from = 0; ; from += TOTALS_PAGE) {
+      const { data, error } = await applyTxFilters(supabase.from("transactions").select("type, amount"), filters, today)
+        .order("id")
+        .range(from, from + TOTALS_PAGE - 1);
+      if (error) throw error;
+      rows.push(...(data as typeof rows));
+      if (data.length < TOTALS_PAGE) return sumRows(rows);
+    }
+  };
+
+  const [categoriesRes, transactionsRes, totalsRes] = await Promise.all([
     supabase.from("categories").select("id, name, type").order("name"),
-    supabase
-      .from("transactions")
-      .select("id, type, amount, category_id, note, occurred_on, created_at, recurring_id")
+    applyTxFilters(
+      supabase
+        .from("transactions")
+        .select("id, type, amount, category_id, note, occurred_on, created_at, recurring_id"),
+      filters,
+      today,
+    )
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(LIMIT),
+    fetchTotals().then(
+      (totals) => ({ totals, error: null as unknown }),
+      (error: unknown) => ({ totals: null, error }),
+    ),
   ]);
 
-  const error = categoriesRes.error ?? transactionsRes.error;
+  const error = categoriesRes.error ?? transactionsRes.error ?? (totalsRes.error as { code?: string; message?: string } | null);
   if (error) {
     console.error("[transactions:list]", error.code, error.message);
     return (
-      <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-        โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้านี้อีกครั้ง
-      </p>
+      <>
+        <PageHeader title="รายการรับจ่าย" />
+        <LoadError what="รายการ" />
+      </>
     );
   }
 
@@ -60,44 +92,53 @@ async function TransactionsContent() {
     ...t,
     amount: Number(t.amount), // numeric อาจมาเป็น string
   })) as Transaction[];
-  const today = todayInBangkok();
+  // Map ส่งข้ามไป Client Component ไม่ได้ → แปลงเป็น object
+  const slots = Object.fromEntries(categorySlots(categories));
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
-      <section aria-labelledby="add-heading" className="rounded-2xl border border-zinc-200 bg-white p-5 lg:sticky lg:top-6">
-        <h2 id="add-heading" className="mb-4 font-semibold text-zinc-900">เพิ่มรายการ</h2>
-        <TransactionForm categories={categories} today={today} />
-      </section>
+    <>
+      <PageHeader
+        title="รายการรับจ่าย"
+        description={
+          filtered
+            ? "แสดงเฉพาะรายการที่ตรงกับตัวกรอง — ลิงก์หน้านี้แชร์หรือกดย้อนกลับได้"
+            : transactions.length > 0
+              ? `${transactions.length} รายการล่าสุด จัดกลุ่มตามวัน พร้อมยอดรวมของแต่ละวัน`
+              : "บันทึกรายรับรายจ่ายของคุณที่นี่"
+        }
+        actions={<QuickAddButton showShortcut className="hidden lg:inline-flex" />}
+      />
 
-      <section aria-labelledby="list-heading">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="list-heading" className="font-semibold text-zinc-900">
-            รายการล่าสุด{" "}
-            {transactions.length > 0 && (
-              <span className="text-sm font-normal text-zinc-500">({transactions.length} รายการ)</span>
-            )}
-          </h2>
+      <div className="mb-4">
+        <TransactionFilters filters={filters} categories={categories} />
+      </div>
+
+      <section aria-label="รายการรับจ่าย" className="min-w-0">
+        <div className="mb-3 flex justify-end">
           <ExportCsv currentMonth={today.slice(0, 7)} />
         </div>
-        <TransactionList transactions={transactions} categories={categories} today={today} />
+        <TransactionList transactions={transactions} categories={categories} slots={slots} today={today} totals={totalsRes.totals} />
         {transactions.length === LIMIT && (
-          <p className="mt-3 text-center text-sm text-zinc-500">แสดง {LIMIT} รายการล่าสุด</p>
+          <p className="mt-3 text-center text-sm text-ink-soft">
+            แสดง {LIMIT} รายการล่าสุด{filtered ? " — ยอดรวมด้านบนนับทุกรายการที่ตรงกับตัวกรอง" : ""}
+          </p>
         )}
       </section>
-    </div>
+    </>
   );
 }
 
 function TransactionsSkeleton() {
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr]" aria-busy="true" aria-label="กำลังโหลดรายการ">
-      <div className="h-96 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
-      <div className="space-y-2">
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="h-16 animate-pulse rounded-xl border border-zinc-200 bg-white" />
+    <SkeletonRegion label="กำลังโหลดรายการ">
+      <Skeleton className="h-9 w-56" />
+      <Skeleton className="mt-2 h-5 w-72" />
+      <Skeleton className="mt-6 h-11 rounded-xl" />
+      <div className="mt-4 space-y-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-16 rounded-xl" />
         ))}
       </div>
-      <span className="sr-only">กำลังโหลด...</span>
-    </div>
+    </SkeletonRegion>
   );
 }

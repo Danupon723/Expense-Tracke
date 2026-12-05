@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 
 import { FormAlert } from "@/app/(auth)/auth-ui";
+import { buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { DownloadIcon, WarningIcon } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 
 import { ChangeEmailForm, ChangePasswordForm, DeleteAccountForm } from "./account-forms";
@@ -18,7 +23,7 @@ const NOTICES: Record<string, string> = {
 export default function AccountPage(props: PageProps<"/account">) {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-zinc-900">บัญชีของฉัน</h1>
+      <PageHeader title="บัญชีของฉัน" description="จัดการอีเมล รหัสผ่าน ข้อมูลของคุณ และการลบบัญชี" />
       <Suspense fallback={<AccountSkeleton />}>
         <AccountContent {...props} />
       </Suspense>
@@ -28,13 +33,13 @@ export default function AccountPage(props: PageProps<"/account">) {
 
 function Section({ id, title, description, children }: { id: string; title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
-      <h2 id={id} className="font-semibold text-zinc-900">
+    <Card as="section" aria-labelledby={id} className="sm:p-6">
+      <h2 id={id} className="text-lg font-semibold text-ink">
         {title}
       </h2>
-      {description && <div className="mt-1 text-sm text-zinc-600">{description}</div>}
+      {description && <div className="mt-1 text-sm text-ink-soft">{description}</div>}
       <div className="mt-4">{children}</div>
-    </section>
+    </Card>
   );
 }
 
@@ -44,7 +49,7 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
   const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
 
   return (
-    <div className="mt-6 grid max-w-3xl gap-6">
+    <div className="grid max-w-3xl gap-6">
       {notice && <FormAlert kind="success">{notice}</FormAlert>}
 
       <Section id="profile-heading" title="ข้อมูลบัญชี">
@@ -68,22 +73,16 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
         description="ดาวน์โหลดไฟล์ JSON ที่มีรายการรับจ่าย หมวดหมู่ งบประมาณ และรายการประจำทั้งหมดของคุณ"
       >
         {/* ลิงก์ GET ธรรมดา — browser ดาวน์โหลดไฟล์จาก Content-Disposition */}
-        <a
-          href="/api/account/export"
-          download
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-zinc-300 px-4 font-medium text-zinc-700 transition hover:bg-zinc-50"
-        >
-          <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />
-          </svg>
+        <a href="/api/account/export" download className={buttonClass({ variant: "secondary" })}>
+          <DownloadIcon className="size-4" />
           ดาวน์โหลดข้อมูล (JSON)
         </a>
       </Section>
 
       {/* โซนอันตราย: แยกชัดเจนด้วยกรอบแดง + หัวข้อ + คำอธิบาย (ไม่ใช้สีอย่างเดียว) */}
-      <section aria-labelledby="danger-heading" className="rounded-2xl border-2 border-red-200 bg-red-50 p-5 sm:p-6">
-        <h2 id="danger-heading" className="flex items-center gap-2 font-semibold text-red-700">
-          <span aria-hidden>⚠</span> โซนอันตราย: ลบบัญชี
+      <section aria-labelledby="danger-heading" className="rounded-2xl border-2 border-danger-200 bg-danger-50 p-5 sm:p-6">
+        <h2 id="danger-heading" className="flex items-center gap-2 font-semibold text-danger-700">
+          <WarningIcon className="size-5" /> โซนอันตราย: ลบบัญชี
         </h2>
         <div className="mt-2 space-y-2 text-sm text-zinc-700">
           <p>
@@ -92,12 +91,12 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
           </p>
           <p>
             แนะนำให้{" "}
-            <a href="/api/account/export" download className="font-medium text-emerald-700 underline">
+            <a href="/api/account/export" download className="font-medium text-brand-700 underline">
               ดาวน์โหลดข้อมูลเก็บไว้ก่อน
             </a>
           </p>
         </div>
-        <div className="mt-4 rounded-xl border border-red-200 bg-white p-4">
+        <div className="mt-4 rounded-xl border border-danger-200 bg-surface p-4">
           <DeleteAccountForm email={user.email} />
         </div>
       </section>
@@ -107,11 +106,12 @@ async function AccountContent({ searchParams }: PageProps<"/account">) {
 
 function AccountSkeleton() {
   return (
-    <div className="mt-6 grid max-w-3xl gap-6" aria-busy="true" aria-label="กำลังโหลดบัญชี">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-40 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
-      ))}
-      <span className="sr-only">กำลังโหลด...</span>
-    </div>
+    <SkeletonRegion label="กำลังโหลดบัญชี">
+      <div className="grid max-w-3xl gap-6">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-40 rounded-2xl" />
+        ))}
+      </div>
+    </SkeletonRegion>
   );
 }

@@ -24,7 +24,7 @@ async function ResetContent() {
         <FormAlert kind="error">ลิงก์ตั้งรหัสผ่านหมดอายุหรือใช้ไปแล้ว กรุณาขอลิงก์ใหม่</FormAlert>
         <Link
           href="/forgot-password"
-          className="block w-full rounded-lg bg-emerald-700 px-4 py-2.5 text-center font-medium text-white transition hover:bg-emerald-800"
+          className="block w-full rounded-lg bg-brand-700 px-4 py-2.5 text-center font-medium text-white transition hover:bg-brand-800"
         >
           ขอลิงก์ใหม่
         </Link>
@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
       title="ตั้งรหัสผ่านใหม่"
       subtitle="ตั้งรหัสผ่านใหม่แล้วใช้รหัสนี้เข้าสู่ระบบครั้งต่อไป"
       footer={
-        <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+        <Link href="/login" className="font-medium text-brand-700 hover:underline">
           กลับไปหน้าเข้าสู่ระบบ
         </Link>
       }

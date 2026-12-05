@@ -2,26 +2,51 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
-/** Modal บน <dialog> ของ browser (จัดการ focus trap / ปุ่ม Esc ให้เอง) */
+import { cn } from "@/lib/cn";
+
+import { CloseIcon } from "./ui/icons";
+
+/**
+ * กล่องโต้ตอบบน <dialog> ของ browser (showModal)
+ * - จัดการ focus ให้: ย้าย focus เข้ากล่อง, วน Tab ภายในกล่อง, Esc ปิด และคืน focus ให้ปุ่มที่เปิดตอนปิด
+ * - ใส่ autoFocus ที่ element ที่ควรได้ focus ก่อน (เช่น ช่องแรกของฟอร์ม หรือปุ่ม "ยกเลิก" ของกล่องยืนยัน)
+ * - ล็อกการเลื่อนหน้าพื้นหลังขณะเปิด · คลิกพื้นมืด = ปิด
+ */
 export function Modal({
   open,
   title,
+  description,
   onClose,
+  size = "md",
   children,
 }: {
   open: boolean;
   title: string;
+  description?: string;
   onClose: () => void;
+  size?: "sm" | "md" | "lg";
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId(); // หลาย modal ในหน้าเดียวกันจะได้ id ไม่ซ้ำ
+  const descId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  // ล็อกการเลื่อนของหน้าพื้นหลังขณะเปิด
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = prev;
+    };
   }, [open]);
 
   return (
@@ -33,13 +58,36 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 shadow-xl backdrop:bg-black/40"
+      aria-describedby={description ? descId : undefined}
+      className={cn(
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-black/50 open:animate-dialog-in",
+        size === "sm" && "max-w-sm",
+        size === "md" && "max-w-md",
+        size === "lg" && "max-w-2xl",
+      )}
     >
       {open && (
         <div className="p-6">
-          <h2 id={titleId} className="text-lg font-semibold text-zinc-900">
-            {title}
-          </h2>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 id={titleId} className="text-lg font-semibold text-ink">
+                {title}
+              </h2>
+              {description && (
+                <p id={descId} className="mt-1 text-sm text-ink-soft">
+                  {description}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="-mr-2 -mt-1 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-sunken hover:text-ink"
+            >
+              <CloseIcon className="size-5" />
+              <span className="sr-only">ปิด</span>
+            </button>
+          </div>
           <div className="mt-4">{children}</div>
         </div>
       )}

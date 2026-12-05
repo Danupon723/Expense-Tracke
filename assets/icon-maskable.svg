@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- maskable: พื้นเต็มขอบ (launcher ตัดเป็นวงกลม/สี่เหลี่ยมมนเอง) สัญลักษณ์อยู่ใน safe zone (วงกลมรัศมี 40%) -->
-  <rect width="512" height="512" fill="#047857"/>
-  <g fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"
-     transform="translate(256 256) scale(0.78) translate(-256 -256) translate(-32 0)">
-    <path d="M226 136 H281 a60 60 0 0 1 0 120 H226"/>
-    <path d="M226 256 H291 a60 60 0 0 1 0 120 H226"/>
-    <path d="M226 96 V416"/>
+  <!-- maskable: พื้นเต็มขอบ สัญลักษณ์อยู่ใน safe zone (วงกลมรัศมี 40%) -->
+  <rect width="512" height="512" fill="#2c3a96"/>
+  <g transform="translate(256 256) scale(0.74) translate(-256 -256)">
+    <g fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -26)">
+      <path d="M194 136 H249 a60 60 0 0 1 0 120 H194"/>
+      <path d="M194 256 H259 a60 60 0 0 1 0 120 H194"/>
+      <path d="M194 96 V416"/>
+    </g>
+    <rect x="150" y="408" width="104" height="26" rx="13" fill="#5fdc9c"/>
+    <rect x="262" y="408" width="104" height="26" rx="13" fill="#ff8a52"/>
   </g>
 </svg>

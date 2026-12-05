@@ -70,3 +70,17 @@ export function describeSchedule(dayOfMonth: number): string {
     ? `ทุกวันที่ ${dayOfMonth} ของเดือน (หรือวันสุดท้ายของเดือน ถ้าเดือนนั้นสั้นกว่า)`
     : `ทุกวันที่ ${dayOfMonth} ของเดือน`;
 }
+
+/** จำนวนวันจาก `from` ถึง `to` (ทั้งคู่ YYYY-MM-DD, นับเป็น UTC) */
+export function daysBetween(from: string, to: string): number {
+  const ms = (d: string) => new Date(`${d}T00:00:00Z`).getTime();
+  return Math.round((ms(to) - ms(from)) / 86_400_000);
+}
+
+/** ข้อความบอกว่าครั้งถัดไปเมื่อไร: "วันนี้" / "พรุ่งนี้" / "อีก 5 วัน" */
+export function relativeDays(next: string, today: string): string {
+  const n = daysBetween(today, next);
+  if (n <= 0) return "วันนี้";
+  if (n === 1) return "พรุ่งนี้";
+  return `อีก ${n} วัน`;
+}

@@ -3,7 +3,12 @@
 import { useState, useTransition, type FormEvent } from "react";
 
 import { BudgetProgress } from "@/components/budget-progress";
-import { Modal } from "@/components/modal";
+import { CategoryTile } from "@/components/category-tile";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { controlClass } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { useToast } from "@/components/ui/toast";
 import type { BudgetUsage } from "@/lib/budget";
 import { formatTHB } from "@/lib/format";
 
@@ -14,10 +19,13 @@ type Props = {
   name: string;
   budget: { id: string; amount: number } | null;
   usage: BudgetUsage | null;
+  /** ช่องสีของหมวด (ไว้ทำไอคอนหมวด) */
+  slot?: number | null;
 };
 
 /** 1 แถวต่อหมวดรายจ่าย: แสดงการใช้งบเดือนนี้ + ตั้ง/แก้/ลบงบ */
-export function BudgetEditor({ categoryId, name, budget, usage }: Props) {
+export function BudgetEditor({ categoryId, name, budget, usage, slot = null }: Props) {
+  const toast = useToast();
   const [amount, setAmount] = useState(budget ? budget.amount.toFixed(2) : "");
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -32,6 +40,7 @@ export function BudgetEditor({ categoryId, name, budget, usage }: Props) {
     const formData = new FormData(e.currentTarget);
     startSave(async () => {
       const res = await saveBudget(formData);
+      if (res.ok) toast.show({ tone: "success", title: `บันทึกงบ${name}แล้ว` });
       setMessage(res.ok ? { kind: "success", text: "บันทึกงบแล้ว" } : { kind: "error", text: res.error });
     });
   }
@@ -44,6 +53,7 @@ export function BudgetEditor({ categoryId, name, budget, usage }: Props) {
         setConfirmDelete(false);
         setAmount("");
         setMessage({ kind: "success", text: "ลบงบแล้ว" });
+        toast.show({ tone: "success", title: `ลบงบ${name}แล้ว` });
       } else {
         setConfirmDelete(false);
         setMessage({ kind: "error", text: res.error });
@@ -52,13 +62,14 @@ export function BudgetEditor({ categoryId, name, budget, usage }: Props) {
   }
 
   return (
-    <li className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+    <li className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
       {usage ? (
-        <BudgetProgress name={name} usage={usage} />
+        <BudgetProgress name={name} usage={usage} tileSlot={slot} />
       ) : (
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="font-medium text-zinc-900">{name}</span>
-          <span className="text-sm text-zinc-500">ยังไม่ได้ตั้งงบ</span>
+        <div className="flex items-center gap-3">
+          <CategoryTile name={name} type="expense" slot={slot} />
+          <span className="flex-1 font-medium text-ink">{name}</span>
+          <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-zinc-700">ยังไม่ได้ตั้งงบ</span>
         </div>
       )}
 
@@ -78,66 +89,38 @@ export function BudgetEditor({ categoryId, name, budget, usage }: Props) {
             onChange={(e) => setAmount(e.target.value)}
             aria-invalid={message?.kind === "error"}
             aria-describedby={message ? messageId : undefined}
-            className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-right tabular-nums text-zinc-900 outline-none transition placeholder:text-zinc-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 aria-[invalid=true]:border-red-500"
+            className={`mt-1 ${controlClass} money text-right`}
           />
         </div>
-        <button
-          type="submit"
-          disabled={isSaving}
-          className="min-h-10 rounded-lg bg-emerald-700 px-4 font-medium text-white transition hover:bg-emerald-800 disabled:opacity-60"
-        >
-          {isSaving ? "กำลังบันทึก..." : budget ? "บันทึกการแก้ไข" : "ตั้งงบ"}
-        </button>
+        <Button type="submit" loading={isSaving} loadingLabel="กำลังบันทึก">
+          {budget ? "บันทึกการแก้ไข" : "ตั้งงบ"}
+        </Button>
         {budget && (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            aria-label={`ลบงบ${name}`}
-            className="min-h-10 rounded-lg border border-zinc-300 px-4 font-medium text-red-700 transition hover:bg-red-50"
-          >
+          <Button variant="secondary" className="text-danger-700" onClick={() => setConfirmDelete(true)} aria-label={`ลบงบ${name}`}>
             ลบงบ
-          </button>
+          </Button>
         )}
       </form>
 
       {message && (
-        <p
-          id={messageId}
-          role={message.kind === "error" ? "alert" : "status"}
-          className={`mt-2 text-sm ${message.kind === "error" ? "text-red-700" : "text-emerald-800"}`}
-        >
-          {message.text}
-        </p>
+        <div id={messageId} className="mt-3">
+          <Notice tone={message.kind === "error" ? "danger" : "success"}>{message.text}</Notice>
+        </div>
       )}
 
-      <Modal open={confirmDelete} title="ยืนยันการลบงบ" onClose={() => !isDeleting && setConfirmDelete(false)}>
-        <div className="space-y-4">
-          <p className="text-zinc-600">
-            ต้องการลบงบ <strong className="text-zinc-900">{name}</strong>
-            {budget && <> ({formatTHB(budget.amount)}/เดือน)</>} ใช่หรือไม่?
-            <br />
-            <span className="text-sm text-zinc-500">รายการรับจ่ายจะไม่ถูกลบ</span>
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`ลบงบ${name}?`}
+        description={
+          <p>
+            {budget && <>งบ {formatTHB(budget.amount)}/เดือน จะถูกลบ — </>}รายการรับจ่ายของหมวดนี้จะไม่ถูกลบ
           </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(false)}
-              disabled={isDeleting}
-              className="flex-1 rounded-lg border border-zinc-300 px-4 py-2.5 font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
-            >
-              ยกเลิก
-            </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={isDeleting}
-              className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 font-medium text-white hover:bg-red-700 disabled:opacity-60"
-            >
-              {isDeleting ? "กำลังลบ..." : "ลบงบ"}
-            </button>
-          </div>
-        </div>
-      </Modal>
+        }
+        confirmLabel="ลบงบ"
+        loading={isDeleting}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={handleDelete}
+      />
     </li>
   );
 }

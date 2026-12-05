@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { buttonClass } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LoadError, Notice } from "@/components/ui/notice";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { buildBudgetRows, WARNING_PERCENT } from "@/lib/budget";
 import { fetchBudgets, fetchMonthExpenses } from "@/lib/budget-data";
-import { currentYearMonth, formatThaiMonth } from "@/lib/dashboard";
+import { categorySlots, currentYearMonth, formatThaiMonth } from "@/lib/dashboard";
 import { createClient } from "@/lib/supabase/server";
 
 import { BudgetEditor } from "./budget-editor";
@@ -18,10 +23,10 @@ export const metadata: Metadata = {
 export default function BudgetsPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold text-zinc-900">งบประมาณรายเดือน</h1>
-      <p className="mt-1 text-sm text-zinc-500">
-        ตั้งงบต่อเดือนให้แต่ละหมวดรายจ่าย — ระบบจะเตือนเมื่อใช้ถึง {WARNING_PERCENT}% และเมื่อเกินงบ
-      </p>
+      <PageHeader
+        title="งบประมาณรายเดือน"
+        description={`ตั้งงบต่อเดือนให้แต่ละหมวดรายจ่าย — ระบบจะเตือนเมื่อใช้ถึง ${WARNING_PERCENT}% และเมื่อเกินงบ`}
+      />
       <Suspense fallback={<BudgetsSkeleton />}>
         <BudgetsContent />
       </Suspense>
@@ -45,40 +50,43 @@ async function BudgetsContent() {
 
   if (!budgetsRes.ok && budgetsRes.reason === "missing") {
     return (
-      <p role="alert" className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
-        ระบบงบประมาณยังไม่พร้อมใช้งาน (ฐานข้อมูลยังไม่มีตารางงบประมาณ) กรุณาแจ้งผู้ดูแลระบบ
-      </p>
+      <Notice tone="warning" title="ระบบงบประมาณยังไม่พร้อมใช้งาน">
+        ฐานข้อมูลยังไม่มีตารางงบประมาณ — กรุณาแจ้งผู้ดูแลระบบให้รัน migration ของงบประมาณ
+      </Notice>
     );
   }
   if (categoriesRes.error || !budgetsRes.ok || !expenses) {
     if (categoriesRes.error) console.error("[budgets:categories]", categoriesRes.error.code, categoriesRes.error.message);
-    return (
-      <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-        โหลดข้อมูลไม่สำเร็จ กรุณารีเฟรชหน้านี้อีกครั้ง
-      </p>
-    );
+    return <LoadError what="งบประมาณ" />;
   }
 
   const categories = categoriesRes.data;
   if (categories.length === 0) {
     return (
-      <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-12 text-center">
-        <p className="text-lg font-medium text-zinc-700">ยังไม่มีหมวดหมู่รายจ่าย</p>
-      </div>
+      <EmptyState
+        title="ยังไม่มีหมวดหมู่รายจ่าย"
+        description="งบประมาณตั้งต่อหมวดรายจ่าย — เมื่อมีหมวดหมู่แล้วจะตั้งงบได้ที่นี่"
+        action={
+          <Link href="/transactions" className={buttonClass({ variant: "secondary" })}>
+            ไปหน้ารายการ
+          </Link>
+        }
+      />
     );
   }
 
+  const slotOf = categorySlots(categories.map((c) => ({ ...c, type: "expense" as const })));
   const rows = new Map(buildBudgetRows(budgetsRes.budgets, expenses, categories).map((r) => [r.categoryId, r]));
 
   return (
     <>
-      <p className="mt-6 text-sm text-zinc-600">
+      <p className="mb-3 text-sm text-ink-soft">
         การใช้งบของเดือน{formatThaiMonth(month)} · ดูเดือนอื่นได้ที่{" "}
-        <Link href="/dashboard" className="font-medium text-emerald-700 hover:underline">
+        <Link href="/dashboard" className="font-medium text-brand-700 hover:underline">
           แดชบอร์ด
         </Link>
       </p>
-      <ul className="mt-3 grid gap-3 md:grid-cols-2">
+      <ul className="grid gap-3 md:grid-cols-2">
         {categories.map((c) => {
           const row = rows.get(c.id);
           return (
@@ -88,6 +96,7 @@ async function BudgetsContent() {
               name={c.name}
               budget={row ? { id: row.id, amount: row.budget } : null}
               usage={row ?? null}
+              slot={slotOf.get(c.id) ?? null}
             />
           );
         })}
@@ -98,11 +107,12 @@ async function BudgetsContent() {
 
 function BudgetsSkeleton() {
   return (
-    <div className="mt-6 grid gap-3 md:grid-cols-2" aria-busy="true" aria-label="กำลังโหลดงบประมาณ">
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="h-40 animate-pulse rounded-2xl border border-zinc-200 bg-white" />
-      ))}
-      <span className="sr-only">กำลังโหลด...</span>
-    </div>
+    <SkeletonRegion label="กำลังโหลดงบประมาณ">
+      <div className="grid gap-3 md:grid-cols-2">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-44 rounded-2xl" />
+        ))}
+      </div>
+    </SkeletonRegion>
   );
 }

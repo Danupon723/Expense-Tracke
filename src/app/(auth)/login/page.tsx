@@ -36,7 +36,7 @@ export default function LoginPage(props: PageProps<"/login">) {
       footer={
         <>
           ยังไม่มีบัญชี?{" "}
-          <Link href="/signup" className="font-medium text-emerald-700 hover:underline">
+          <Link href="/signup" className="font-medium text-brand-700 hover:underline">
             สมัครสมาชิก
           </Link>
         </>

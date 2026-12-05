@@ -28,7 +28,7 @@ export default function ForgotPasswordPage(props: PageProps<"/forgot-password">)
       footer={
         <>
           นึกออกแล้ว?{" "}
-          <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+          <Link href="/login" className="font-medium text-brand-700 hover:underline">
             กลับไปเข้าสู่ระบบ
           </Link>
         </>

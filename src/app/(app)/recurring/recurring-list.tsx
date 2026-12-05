@@ -33,6 +33,7 @@ export function RecurringList({ items, categories, slots, today }: Props) {
 
   const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const nameOf = (r: Recurring) => (r.category_id && categoryName.get(r.category_id)) || "ไม่ระบุหมวดหมู่";
+  const iconOf = (r: Recurring) => (r.category_id ? (categories.find((c) => c.id === r.category_id)?.icon ?? null) : null);
   const slotOf = (r: Recurring) => (r.category_id ? (slots[r.category_id] ?? null) : null);
 
   function toggle(r: Recurring) {
@@ -91,7 +92,7 @@ export function RecurringList({ items, categories, slots, today }: Props) {
               )}
             >
               <div className="flex items-start gap-3">
-                <CategoryTile name={nameOf(r)} type={r.type} slot={slotOf(r)} className={cn(!r.is_active && "opacity-60")} />
+                <CategoryTile name={nameOf(r)} type={r.type} slot={slotOf(r)} icon={iconOf(r)} className={cn(!r.is_active && "opacity-60")} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
                     {nameOf(r)}

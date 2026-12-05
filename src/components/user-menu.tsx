@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { logout } from "@/app/(auth)/actions";
 import { InstallAppButton } from "@/components/install-app-button";
 import { PrivacyMenuItem } from "@/components/privacy-toggle";
-import { ChevronDownIcon, LogoutIcon, UserIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, LogoutIcon, TagIcon, UserIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 /** เมนูผู้ใช้: อีเมล · บัญชีของฉัน · ออกจากระบบ — Esc/คลิกนอกเมนู = ปิด, ลูกศรขึ้น/ลงเลื่อนระหว่างรายการ */
@@ -80,6 +80,10 @@ export function UserMenu({ email }: { email: string }) {
           </p>
         </div>
         <div className="my-1 border-t border-line" />
+        <Link href="/categories" role="menuitem" onClick={() => setOpen(false)} className={item}>
+          <TagIcon className="size-4 text-ink-soft" />
+          จัดการหมวดหมู่
+        </Link>
         <Link href="/account" role="menuitem" onClick={() => setOpen(false)} className={item}>
           <UserIcon className="size-4 text-ink-soft" />
           บัญชีของฉัน

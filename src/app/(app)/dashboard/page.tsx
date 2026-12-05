@@ -102,7 +102,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
   try {
     const [txs, cats, budgets, recentRes] = await Promise.all([
       fetchTransactions(supabase, monthRange(months[0]).start, monthRange(month).end),
-      supabase.from("categories").select("id, name, type"),
+      supabase.from("categories").select("id, name, type, color, icon"),
       fetchBudgets(supabase), // ไม่ throw — ถ้าพัง เฉพาะส่วนงบประมาณแสดงข้อความแทน
       // รายการล่าสุดของเดือนที่เลือก (ไม่เกินสิ้นเดือนนั้น)
       supabase
@@ -233,7 +233,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <RecentSection recent={recent} catOf={catOf} slotOf={slotOf} />
-        <BudgetSection rows={budgetRows} result={budgetsRes} monthLabel={monthLabel} slotOf={slotOf} />
+        <BudgetSection rows={budgetRows} result={budgetsRes} monthLabel={monthLabel} slotOf={slotOf} iconOf={new Map(categories.map((c) => [c.id, c.icon ?? null]))} />
       </div>
     </>
   );
@@ -267,7 +267,7 @@ function RecentSection({
             const name = cat?.name ?? "ไม่ระบุหมวดหมู่";
             return (
               <li key={t.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <CategoryTile name={name} type={t.type} slot={cat ? slotOf.get(cat.id) : null} />
+                <CategoryTile name={name} type={t.type} slot={cat ? slotOf.get(cat.id) : null} icon={cat?.icon} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-ink">{name}</p>
                   <p className="truncate text-sm text-ink-soft">
@@ -294,11 +294,13 @@ function BudgetSection({
   result,
   monthLabel,
   slotOf,
+  iconOf,
 }: {
   rows: BudgetRow[];
   result: BudgetsResult;
   monthLabel: string;
   slotOf: Map<string, number>;
+  iconOf: Map<string, string | null>;
 }) {
   const over = rows.filter((r) => r.status === "over").length;
   const warning = rows.filter((r) => r.status === "warning").length;
@@ -336,7 +338,7 @@ function BudgetSection({
           <ul className="space-y-5">
             {rows.map((r) => (
               <li key={r.id}>
-                <BudgetProgress name={r.name} usage={r} tileSlot={slotOf.get(r.categoryId) ?? null} />
+                <BudgetProgress name={r.name} usage={r} tileSlot={slotOf.get(r.categoryId) ?? null} tileIcon={iconOf.get(r.categoryId) ?? null} />
               </li>
             ))}
           </ul>

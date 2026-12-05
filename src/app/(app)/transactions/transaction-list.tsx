@@ -48,6 +48,7 @@ export function TransactionList({ transactions: all, categories, slots, today, t
 
   const catById = new Map(categories.map((c) => [c.id, c]));
   const nameOf = (t: Transaction) => (t.category_id && catById.get(t.category_id)?.name) || "ไม่ระบุหมวดหมู่";
+  const iconOf = (t: Transaction) => (t.category_id ? (catById.get(t.category_id)?.icon ?? null) : null);
   const slotOf = (t: Transaction) => (t.category_id ? (slots[t.category_id] ?? null) : null);
 
   /** ลบแบบเลิกทำได้: ซ่อนรายการทันที แล้วรอ UNDO_MS ก่อนลบจริง (ไม่ต้องยืนยัน) */
@@ -171,7 +172,7 @@ export function TransactionList({ transactions: all, categories, slots, today, t
                   <div className="min-h-0 overflow-hidden">
                   <div className="rounded-xl border border-line bg-surface p-3 shadow-card">
                   <div className="flex items-center gap-3">
-                    <CategoryTile name={nameOf(t)} type={t.type} slot={slotOf(t)} recurring={Boolean(t.recurring_id)} />
+                    <CategoryTile name={nameOf(t)} type={t.type} slot={slotOf(t)} icon={iconOf(t)} recurring={Boolean(t.recurring_id)} />
                     <div className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-x-2 font-medium text-ink">
                         {nameOf(t)}
@@ -222,7 +223,7 @@ export function TransactionList({ transactions: all, categories, slots, today, t
                   >
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <span className="flex items-center gap-3 font-medium text-ink">
-                        <CategoryTile name={nameOf(t)} type={t.type} slot={slotOf(t)} />
+                        <CategoryTile name={nameOf(t)} type={t.type} slot={slotOf(t)} icon={iconOf(t)} />
                         {nameOf(t)}
                         {t.recurring_id && <RecurringBadge />}
                       </span>

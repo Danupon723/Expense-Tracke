@@ -22,12 +22,13 @@ type Props = {
   usage: BudgetUsage | null;
   /** ช่องสีของหมวด (ไว้ทำไอคอนหมวด) */
   slot?: number | null;
+  icon?: string | null;
   /** ลำดับการ์ด (ไว้ทยอยแสดง) */
   index?: number;
 };
 
 /** 1 แถวต่อหมวดรายจ่าย: แสดงการใช้งบเดือนนี้ + ตั้ง/แก้/ลบงบ */
-export function BudgetEditor({ categoryId, name, budget, usage, slot = null, index = 0 }: Props) {
+export function BudgetEditor({ categoryId, name, budget, usage, slot = null, icon = null, index = 0 }: Props) {
   const toast = useToast();
   const [amount, setAmount] = useState(budget ? budget.amount.toFixed(2) : "");
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -67,10 +68,10 @@ export function BudgetEditor({ categoryId, name, budget, usage, slot = null, ind
   return (
     <li style={staggerStyle(index)} className="stagger lift rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
       {usage ? (
-        <BudgetProgress name={name} usage={usage} tileSlot={slot} />
+        <BudgetProgress name={name} usage={usage} tileSlot={slot} tileIcon={icon} />
       ) : (
         <div className="flex items-center gap-3">
-          <CategoryTile name={name} type="expense" slot={slot} />
+          <CategoryTile name={name} type="expense" slot={slot} icon={icon} />
           <span className="flex-1 font-medium text-ink">{name}</span>
           <span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-zinc-700">ยังไม่ได้ตั้งงบ</span>
         </div>

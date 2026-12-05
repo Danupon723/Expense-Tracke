@@ -22,6 +22,8 @@ import { RecurringList } from "../../(app)/recurring/recurring-list";
 import { TransactionList } from "../../(app)/transactions/transaction-list";
 import { TransactionForm } from "../../(app)/transactions/transaction-form";
 import { TransactionFilters } from "../../(app)/transactions/transaction-filters";
+import { CategoryManager } from "../../(app)/categories/category-manager";
+import { CategoryForm } from "../../(app)/categories/category-form";
 import { InsightsCard } from "../../(app)/dashboard/insights-card";
 import { QuickAddFab } from "@/components/quick-add/quick-add-trigger";
 import { EMPTY_FILTERS } from "@/lib/tx-filters";
@@ -127,6 +129,9 @@ export function PagesPreview({ theme }: { theme: "light" | "dark" | null }) {
             expenseChange: { direction: "up", percent: 48 },
           }}
         />
+        <h2 className="mb-3 mt-10 text-xl font-semibold">จัดการหมวดหมู่</h2>
+        <CategoryManager categories={cats.map((c, i) => (i === 0 ? { ...c, color: "c6", icon: "gift" } : c))} slots={{ ...slots, "c-food": 6 }} />
+        <Card className="mt-6 max-w-md"><CategoryForm category={{ ...cats[0], color: "c6", icon: "gift" }} categories={cats} slots={slots} onClose={() => {}} /></Card>
         <h2 className="mb-3 mt-10 text-xl font-semibold">ฟอร์มเพิ่มแบบเร็ว</h2>
         <Card className="max-w-md"><TransactionForm categories={cats} today={today} frequentIds={["c-food", "c-travel"]} onCancel={() => {}} /></Card>
         <h2 className="mb-3 mt-10 text-xl font-semibold">หน้ารายการ</h2>

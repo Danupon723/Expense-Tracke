@@ -1,6 +1,7 @@
 // ฟังก์ชันรวมยอดสำหรับแดชบอร์ด — pure function ไม่แตะฐานข้อมูล (ทดสอบได้ง่าย)
 // รวมเงินเป็น "สตางค์" (จำนวนเต็ม) เพื่อเลี่ยงปัญหาทศนิยมของ float เช่น 0.1 + 0.2
 
+import { colorKeyToSlot } from "./category-style";
 import { todayInBangkok } from "./format"; // relative: ให้ vitest resolve ได้โดยไม่ต้องตั้ง alias
 import type { TransactionType } from "@/lib/validation/transaction";
 
@@ -14,7 +15,7 @@ export type TxLike = {
   occurred_on: string; // YYYY-MM-DD
 };
 
-export type CategoryLike = { id: string; name: string; type: TransactionType };
+export type CategoryLike = { id: string; name: string; type: TransactionType; color?: string | null; icon?: string | null };
 
 export type Totals = { income: number; expense: number; balance: number };
 
@@ -114,12 +115,23 @@ export function summarize(transactions: TxLike[]): Totals {
  * ทุกเดือนสีเดิม — หมวดที่เกิน 8 ช่องรวมเป็น "อื่นๆ" (สีเทา)
  * รายการที่ไม่ได้ระบุหมวด หรือหมวดถูกลบไปแล้ว → "ไม่ระบุหมวดหมู่" (สีเทา)
  */
-/** ช่องสี (0–7) ของหมวดรายจ่ายแต่ละหมวด — เรียงตามชื่อ ได้ช่องเดิมทุกเดือน (หมวดที่เกิน 8 ไม่มีช่อง) */
+/**
+ * ช่องสี (0–7) ของแต่ละหมวด
+ * - หมวดที่ผู้ใช้เลือกสีเอง (color = "c0".."c7") ได้ช่องตามที่เลือก (รายรับก็ได้ — ใช้กับไอคอนบนรายการ)
+ * - หมวดรายจ่ายที่เป็น "อัตโนมัติ" ได้ช่องตามลำดับชื่อ เหมือนเดิมทุกประการ (การเปลี่ยนสีหมวดหนึ่งไม่ทำให้หมวดอื่นเปลี่ยนสี)
+ *   หมวดอัตโนมัติที่เกิน 8 ไม่มีช่อง (กราฟรวมเป็น "อื่นๆ")
+ */
 export function categorySlots(categories: CategoryLike[]): Map<string, number> {
+  const slots = new Map<string, number>();
   const expenseCategories = categories
     .filter((c) => c.type === "expense")
     .sort((a, b) => a.name.localeCompare(b.name, "th") || a.id.localeCompare(b.id));
-  return new Map(expenseCategories.map((c, i) => [c.id, i]));
+  expenseCategories.forEach((c, i) => slots.set(c.id, i));
+  for (const c of categories) {
+    const chosen = colorKeyToSlot(c.color);
+    if (chosen !== null) slots.set(c.id, chosen);
+  }
+  return slots;
 }
 
 export function groupExpensesByCategory(

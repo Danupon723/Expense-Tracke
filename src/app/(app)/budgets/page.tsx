@@ -40,7 +40,7 @@ async function BudgetsContent() {
   const month = currentYearMonth();
 
   const [categoriesRes, budgetsRes, expenses] = await Promise.all([
-    supabase.from("categories").select("id, name, type").eq("type", "expense").order("name"),
+    supabase.from("categories").select("id, name, type, color, icon").eq("type", "expense").order("name"),
     fetchBudgets(supabase),
     fetchMonthExpenses(supabase, month).catch((error) => {
       console.error("[budgets:expenses]", error?.code, error?.message);
@@ -98,6 +98,7 @@ async function BudgetsContent() {
               budget={row ? { id: row.id, amount: row.budget } : null}
               usage={row ?? null}
               slot={slotOf.get(c.id) ?? null}
+              icon={c.icon ?? null}
             />
           );
         })}

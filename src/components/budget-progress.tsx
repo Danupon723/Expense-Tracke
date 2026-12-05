@@ -35,11 +35,14 @@ export function BudgetProgress({
   name,
   usage,
   tileSlot,
+  tileIcon,
 }: {
   name: string;
   usage: BudgetUsage;
   /** ช่องสีของหมวด (ถ้าส่งมา จะแสดงไอคอนหมวดนำหน้า) */
   tileSlot?: number | null;
+  /** รหัสไอคอนของหมวด (ไม่ส่ง = เดาจากชื่อ) */
+  tileIcon?: string | null;
 }) {
   const s = STATUS[usage.status];
   const percentText = formatBudgetPercent(usage.percent);
@@ -47,7 +50,7 @@ export function BudgetProgress({
   return (
     <div>
       <div className="flex items-center gap-3">
-        {tileSlot !== undefined && <CategoryTile name={name} type="expense" slot={tileSlot} />}
+        {tileSlot !== undefined && <CategoryTile name={name} type="expense" slot={tileSlot} icon={tileIcon} />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="font-medium text-ink">{name}</span>

@@ -4,6 +4,10 @@ export type Category = {
   id: string;
   name: string;
   type: TransactionType;
+  /** รหัสสี c0–c7 (null = อัตโนมัติ) */
+  color?: string | null;
+  /** รหัสไอคอน (null = เดาจากชื่อ) */
+  icon?: string | null;
 };
 
 export type Transaction = {

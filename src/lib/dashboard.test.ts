@@ -243,3 +243,34 @@ describe("categorySlots", () => {
     expect(slots.has("i")).toBe(false);
   });
 });
+
+describe("categorySlots กับสีที่ผู้ใช้เลือก", () => {
+  const cats = [
+    { id: "a", name: "กาแฟ", type: "expense" as const },
+    { id: "b", name: "ข้าว", type: "expense" as const },
+    { id: "c", name: "ค่าเช่า", type: "expense" as const },
+    { id: "inc", name: "เงินเดือน", type: "income" as const },
+  ];
+  it("ไม่มีใครเลือกสี = เหมือนเดิม (ตามลำดับชื่อ) และรายรับไม่มีช่อง", () => {
+    const m = categorySlots(cats);
+    expect([m.get("a"), m.get("b"), m.get("c")]).toEqual([0, 1, 2]);
+    expect(m.has("inc")).toBe(false);
+  });
+  it("หมวดที่เลือกสีได้ช่องที่เลือก โดยหมวดอื่นไม่เปลี่ยนสี", () => {
+    const m = categorySlots(cats.map((c) => (c.id === "b" ? { ...c, color: "c6" } : c)));
+    expect([m.get("a"), m.get("b"), m.get("c")]).toEqual([0, 6, 2]);
+  });
+  it("รายรับที่เลือกสีเองได้ช่อง; รหัสสีที่ไม่รู้จักถูกมองข้าม", () => {
+    expect(categorySlots(cats.map((c) => (c.id === "inc" ? { ...c, color: "c4" } : c))).get("inc")).toBe(4);
+    expect(categorySlots(cats.map((c) => (c.id === "a" ? { ...c, color: "red" } : c))).get("a")).toBe(0);
+  });
+  it("หมวดที่ 9+ ที่เลือกสีเองแล้วแสดงเป็นชิ้นของตัวเองในกราฟ ไม่ถูกรวมเป็น 'อื่นๆ'", () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ id: `x${i}`, name: `หมวด${String(i).padStart(2, "0")}`, type: "expense" as const }));
+    const withColor = many.map((c) => (c.id === "x9" ? { ...c, color: "c0" } : c));
+    const txs = [{ type: "expense" as const, amount: 100, category_id: "x9", occurred_on: "2026-12-01" }];
+    expect(groupExpensesByCategory(txs, many)[0].key).toBe("other");
+    const s = groupExpensesByCategory(txs, withColor)[0];
+    expect(s.key).toBe("x9");
+    expect(s.colorSlot).toBe(0);
+  });
+});

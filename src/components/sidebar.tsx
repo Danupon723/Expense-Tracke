@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/app-logo";
 import { InstallAppButton } from "@/components/install-app-button";
 import { isActive, NAV_ITEMS } from "@/components/nav-items";
+import { TagIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 /** Sidebar เดสก์ท็อป (จอ ≥ lg) — มือถือใช้ BottomNav แทน */
@@ -45,7 +46,18 @@ export function Sidebar() {
           })}
         </ul>
       </nav>
-      <div className="border-t border-line p-3 empty:hidden">
+      <div className="space-y-2 border-t border-line p-3">
+        <Link
+          href="/categories"
+          aria-current={isActive(pathname, "/categories") ? "page" : undefined}
+          className={cn(
+            "press flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium",
+            isActive(pathname, "/categories") ? "bg-brand-50 text-brand-800" : "text-ink-soft hover:bg-sunken hover:text-ink",
+          )}
+        >
+          <TagIcon className="size-5" />
+          จัดการหมวดหมู่
+        </Link>
         <InstallAppButton fullWidth />
       </div>
     </aside>

@@ -7,7 +7,7 @@ import {
   TagIcon,
   WalletIcon,
 } from "@/components/ui/icons";
-import { categoryCssColor, iconKeyFor, type CategoryIconKey } from "@/lib/category-style";
+import { categoryCssColor, resolveIconKey, type CategoryIconKey } from "@/lib/category-style";
 import { cn } from "@/lib/cn";
 
 function Glyph({ children, ...p }: SVGProps<SVGSVGElement>) {
@@ -73,12 +73,15 @@ export function CategoryTile({
   name,
   type,
   slot,
+  icon,
   recurring = false,
   className,
 }: {
   name: string;
   type: "income" | "expense";
   slot?: number | null;
+  /** รหัสไอคอนที่ผู้ใช้เลือก (ไม่ส่ง/null = เดาจากชื่อ) */
+  icon?: string | null;
   recurring?: boolean;
   className?: string;
 }) {
@@ -89,7 +92,7 @@ export function CategoryTile({
       className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-xl text-ink", className)}
       style={{ backgroundColor: `color-mix(in oklab, ${color} 22%, var(--color-surface))`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${color} 45%, transparent)` }}
     >
-      {ICONS[iconKeyFor(name)]}
+      {ICONS[resolveIconKey(name, icon)]}
       {recurring && (
         <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-surface text-info-800 ring-1 ring-line">
           <RepeatIcon className="size-2.5" />
@@ -100,3 +103,8 @@ export function CategoryTile({
 }
 
 
+
+/** แสดงแค่ไอคอนตามรหัส (ใช้ในตัวเลือกไอคอนของหน้าจัดการหมวดหมู่) */
+export function CategoryGlyph({ iconKey }: { iconKey: CategoryIconKey }) {
+  return <>{ICONS[iconKey]}</>;
+}

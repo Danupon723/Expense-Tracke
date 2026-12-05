@@ -58,7 +58,7 @@ async function TransactionsContent({ searchParams }: PageProps<"/transactions">)
   };
 
   const [categoriesRes, transactionsRes, totalsRes] = await Promise.all([
-    supabase.from("categories").select("id, name, type").order("name"),
+    supabase.from("categories").select("id, name, type, color, icon").order("name"),
     applyTxFilters(
       supabase
         .from("transactions")

@@ -33,7 +33,7 @@ async function RecurringContent() {
   const supabase = await createClient();
 
   const [categoriesRes, recurringRes] = await Promise.all([
-    supabase.from("categories").select("id, name, type").order("name"),
+    supabase.from("categories").select("id, name, type, color, icon").order("name"),
     supabase
       .from("recurring_transactions")
       .select("id, type, amount, category_id, note, day_of_month, start_date, end_date, is_active, last_generated_on")

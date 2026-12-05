@@ -14,7 +14,7 @@ export async function QuickAddLoader() {
   await requireUser();
   const supabase = await createClient();
   const [cats, recent] = await Promise.all([
-    supabase.from("categories").select("id, name, type").order("name"),
+    supabase.from("categories").select("id, name, type, color, icon").order("name"),
     supabase
       .from("transactions")
       .select("type, category_id, occurred_on")

@@ -1,6 +1,8 @@
-// รูปลักษณ์ของหมวดหมู่ (ไอคอน + สี) — ไม่ต้องมีคอลัมน์ใหม่ในฐานข้อมูล:
-//   สี: ช่องสีของหมวดรายจ่าย (categorySlots) ตรงกับสีในกราฟวงกลม · รายรับใช้สีเขียว
-//   ไอคอน: เดาจากชื่อหมวด (คำไทยที่พบบ่อย) ไม่เจอ = ไอคอนป้ายกำกับทั่วไป
+// รูปลักษณ์ของหมวดหมู่ (ไอคอน + สี)
+//   ผู้ใช้เลือกเองได้ (คอลัมน์ categories.color / categories.icon เก็บ "รหัส" จากชุดด้านล่าง)
+//   ถ้าไม่ได้เลือก (NULL = อัตโนมัติ) ใช้แบบเดิม:
+//     สี: ช่องสีของหมวดรายจ่ายตามลำดับชื่อ (categorySlots) ตรงกับสีในกราฟวงกลม · รายรับใช้สีเขียว
+//     ไอคอน: เดาจากชื่อหมวด (คำไทยที่พบบ่อย) ไม่เจอ = ไอคอนป้ายกำกับทั่วไป
 
 export type CategoryIconKey =
   | "food"
@@ -40,6 +42,68 @@ export function iconKeyFor(name: string): CategoryIconKey {
  * slot: ช่องสีของหมวดรายจ่าย (null/undefined = เทา) · รายรับใช้สีเขียวของรายรับ
  */
 export function categoryCssColor(type: "income" | "expense", slot: number | null | undefined): string {
-  if (type === "income") return "var(--color-income-500)";
+  // รายรับ: เขียวของรายรับ เว้นแต่ผู้ใช้เลือกสีเอง
+  if (type === "income") return slot === null || slot === undefined || slot > 7 ? "var(--color-income-500)" : `var(--cat-${slot})`;
   return slot === null || slot === undefined || slot > 7 ? "var(--cat-neutral)" : `var(--cat-${slot})`;
+}
+
+// ---------------------------------------------------------------- ชุดที่ให้ผู้ใช้เลือก
+
+/** รหัสสีที่เลือกได้ = ช่องสีกราฟ 0–7 (CVD-safe และผ่าน contrast ทั้งสองธีมอยู่แล้ว) — ห้ามสลับลำดับ */
+export const CATEGORY_COLORS = ["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"] as const;
+export type CategoryColorKey = (typeof CATEGORY_COLORS)[number];
+
+/** ชื่อสีภาษาไทย (ไว้ให้ screen reader อ่าน — สีไม่ใช่ข้อมูลอย่างเดียว) เรียงตามช่องสีใน chart-colors */
+export const CATEGORY_COLOR_NAMES: Record<CategoryColorKey, string> = {
+  c0: "น้ำเงิน",
+  c1: "ส้ม",
+  c2: "เขียวอมฟ้า",
+  c3: "เหลือง",
+  c4: "ชมพู",
+  c5: "เขียว",
+  c6: "ม่วง",
+  c7: "แดง",
+};
+
+/** ไอคอนที่เลือกได้ (ไม่รวม "default" — เลือก "อัตโนมัติ" แทน) */
+export const CATEGORY_ICON_KEYS = [
+  "food",
+  "transport",
+  "home",
+  "shopping",
+  "health",
+  "bill",
+  "fun",
+  "education",
+  "gift",
+  "salary",
+  "extra",
+] as const satisfies readonly CategoryIconKey[];
+export type SelectableIconKey = (typeof CATEGORY_ICON_KEYS)[number];
+
+export const CATEGORY_ICON_LABELS: Record<SelectableIconKey, string> = {
+  food: "อาหาร",
+  transport: "เดินทาง",
+  home: "ที่พัก",
+  shopping: "ช้อปปิ้ง",
+  health: "สุขภาพ",
+  bill: "บิล/ค่าบริการ",
+  fun: "บันเทิง",
+  education: "การศึกษา",
+  gift: "ของขวัญ/บริจาค",
+  salary: "เงินเดือน",
+  extra: "รายได้เสริม",
+};
+
+export const isCategoryColor = (v: unknown): v is CategoryColorKey => (CATEGORY_COLORS as readonly unknown[]).includes(v);
+export const isSelectableIcon = (v: unknown): v is SelectableIconKey => (CATEGORY_ICON_KEYS as readonly unknown[]).includes(v);
+
+/** รหัสสี "c3" → ช่องสี 3 (ไม่ใช่รหัสที่รู้จัก/ว่าง → null = อัตโนมัติ) */
+export function colorKeyToSlot(color: string | null | undefined): number | null {
+  return isCategoryColor(color) ? CATEGORY_COLORS.indexOf(color) : null;
+}
+
+/** ไอคอนที่ใช้จริง: ที่ผู้ใช้เลือก (ถ้ารู้จัก) ไม่งั้นเดาจากชื่อ */
+export function resolveIconKey(name: string, icon: string | null | undefined): CategoryIconKey {
+  return isSelectableIcon(icon) ? icon : iconKeyFor(name);
 }

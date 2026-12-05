@@ -120,13 +120,16 @@ export function SubmitButton({
   pending,
   pendingText,
   children,
+  disabled,
 }: {
   pending: boolean;
   pendingText: string;
   children: ReactNode;
+  /** ปิดปุ่มโดยไม่ใช่สถานะกำลังส่ง (เช่น รอนับถอยหลัง) */
+  disabled?: boolean;
 }) {
   return (
-    <Button type="submit" fullWidth loading={pending} loadingLabel={pendingText}>
+    <Button type="submit" fullWidth loading={pending} loadingLabel={pendingText} disabled={disabled}>
       {pending ? pendingText : children}
     </Button>
   );

@@ -134,5 +134,5 @@ export async function resetPassword(
   const { error: othersError } = await supabase.auth.signOut({ scope: "others" });
   if (othersError) console.error("[auth:reset-password] sign out others", othersError.code, othersError.message);
 
-  redirect("/account?notice=password-reset");
+  return { success: "ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้ถูกออกจากระบบแล้ว กำลังพาไปหน้าแดชบอร์ด..." };
 }

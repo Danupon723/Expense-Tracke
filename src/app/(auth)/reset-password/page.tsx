@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { redirect } from "next/navigation";
+
+import { Skeleton } from "@/components/ui/skeleton";
 import { getUser } from "@/lib/auth";
 
-import { AuthCard, FormAlert } from "../auth-ui";
+import { AuthCard } from "../auth-ui";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = {
@@ -18,24 +21,13 @@ export const metadata: Metadata = {
  */
 async function ResetContent() {
   const user = await getUser();
-  if (!user) {
-    return (
-      <div className="space-y-4">
-        <FormAlert kind="error">ลิงก์ตั้งรหัสผ่านหมดอายุหรือใช้ไปแล้ว กรุณาขอลิงก์ใหม่</FormAlert>
-        <Link
-          href="/forgot-password"
-          className="block w-full rounded-lg bg-brand-700 px-4 py-2.5 text-center font-medium text-white transition hover:bg-brand-800"
-        >
-          ขอลิงก์ใหม่
-        </Link>
-      </div>
-    );
-  }
+  // ไม่มี session จากลิงก์ (เข้าตรงๆ / ลิงก์หมดอายุ) → ไปขอลิงก์ใหม่ พร้อมข้อความอธิบาย
+  if (!user) redirect("/forgot-password?error=link_expired");
   return (
     <>
       {user.email && (
-        <p className="mb-4 text-sm text-zinc-600">
-          บัญชี: <span className="font-medium text-zinc-900">{user.email}</span>
+        <p className="mb-4 text-sm text-ink-soft">
+          บัญชี: <span className="font-medium text-ink">{user.email}</span>
         </p>
       )}
       <ResetPasswordForm />
@@ -54,7 +46,7 @@ export default function ResetPasswordPage() {
         </Link>
       }
     >
-      <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-zinc-100" aria-label="กำลังโหลด" />}>
+      <Suspense fallback={<Skeleton className="h-48" />}>
         <ResetContent />
       </Suspense>
     </AuthCard>

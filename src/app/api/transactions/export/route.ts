@@ -1,8 +1,11 @@
 import type { NextRequest } from "next/server";
 
 import { getUser } from "@/lib/auth";
-import { buildTransactionsCsv, csvFilename, type CsvTransaction } from "@/lib/csv";
+import { buildTransactionsCsv, csvFilename, csvFilteredFilename, type CsvTransaction } from "@/lib/csv";
 import { isYearMonth, monthRange } from "@/lib/dashboard";
+import { todayInBangkok } from "@/lib/format";
+import { addDays } from "@/lib/group-days";
+import { applyTxFilters, applyTxSort, EMPTY_FILTERS, hasActiveFilters, parseTxFilters } from "@/lib/tx-filters";
 import { createClient } from "@/lib/supabase/server";
 
 /** PostgREST ส่งได้สูงสุด 1000 แถวต่อ request โดยค่าเริ่มต้น → ดึงทีละหน้า */
@@ -15,21 +18,35 @@ const text = (body: string, status: number) =>
   });
 
 /**
- * GET /api/transactions/export?month=YYYY-MM  → รายการของเดือนนั้น
- * GET /api/transactions/export?month=all      → ทุกรายการ
+ * GET /api/transactions/export?{ตัวกรองเดียวกับหน้ารายการ: q type cat range from to min max sort}
+ *   → ทุกรายการที่ตรงกับตัวกรอง (ไม่มีตัวกรอง = ทุกรายการ) — ไม่แบ่งหน้า
+ * ที่รองรับเดิม: ?month=YYYY-MM (เดือนนั้น) / ?month=all (ทั้งหมด)
  *
- * ใช้ Supabase client ที่ผูกกับ session ของผู้ใช้ (RLS กรองให้เห็นเฉพาะของตัวเอง)
+ * ใช้ Supabase client ที่ผูกกับ session ของผู้ใช้ (RLS กรองให้เห็นเฉพาะของตัวเอง) — ตัวกรองจาก URL ไม่มี user_id
  */
 export async function GET(request: NextRequest) {
   // verify JWT ฝั่ง server — ไม่ login ตอบ 401 (proxy ไม่ redirect เส้นทาง /api/*)
   const user = await getUser();
   if (!user) return text("กรุณาเข้าสู่ระบบก่อนดาวน์โหลด", 401);
 
-  const param = request.nextUrl.searchParams.get("month") ?? "all";
-  if (param !== "all" && !isYearMonth(param)) {
-    return text("รูปแบบเดือนไม่ถูกต้อง (ต้องเป็น YYYY-MM หรือ all)", 400);
+  const params = request.nextUrl.searchParams;
+  const today = todayInBangkok();
+  let filters = parseTxFilters(params); // ค่าผิดรูปแบบตกกลับค่าเริ่มต้น (ไม่ error)
+  let legacyMonth: string | null = null;
+
+  const monthParam = params.get("month");
+  if (monthParam !== null) {
+    if (monthParam !== "all" && !isYearMonth(monthParam)) {
+      return text("รูปแบบเดือนไม่ถูกต้อง (ต้องเป็น YYYY-MM หรือ all)", 400);
+    }
+    if (monthParam === "all") {
+      filters = { ...EMPTY_FILTERS };
+    } else {
+      legacyMonth = monthParam;
+      const { start, end } = monthRange(monthParam);
+      filters = { ...EMPTY_FILTERS, range: "custom", from: start, to: addDays(end, -1) };
+    }
   }
-  const month = param === "all" ? null : param;
 
   const supabase = await createClient();
 
@@ -41,18 +58,10 @@ export async function GET(request: NextRequest) {
 
   const rows: CsvTransaction[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
-    let query = supabase
-      .from("transactions")
-      .select("type, amount, category_id, note, occurred_on")
-      .order("occurred_on", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1);
-    if (month) {
-      const { start, end } = monthRange(month);
-      query = query.gte("occurred_on", start).lt("occurred_on", end);
-    }
-    const { data, error } = await query;
+    const { data, error } = await applyTxSort(
+      applyTxFilters(supabase.from("transactions").select("type, amount, category_id, note, occurred_on"), filters, today),
+      filters.sort,
+    ).range(from, from + PAGE_SIZE - 1);
     if (error) {
       console.error("[export:transactions]", error.code, error.message);
       return text("ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง", 500);
@@ -63,7 +72,7 @@ export async function GET(request: NextRequest) {
 
   const names = new Map(categoriesRes.data.map((c) => [c.id as string, c.name as string]));
   const csv = buildTransactionsCsv(rows, names);
-  const filename = csvFilename(month);
+  const filename = legacyMonth || !hasActiveFilters(filters) ? csvFilename(legacyMonth) : csvFilteredFilename(today);
 
   return new Response(csv, {
     headers: {

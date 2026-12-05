@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildTransactionsCsv,
   csvFilename,
+  csvFilteredFilename,
   escapeCsvField,
   neutralizeFormula,
   UTF8_BOM,
@@ -83,6 +84,12 @@ describe("กัน CSV injection", () => {
 describe("escapeCsvField", () => {
   it("ไม่ครอบค่าที่ไม่ต้อง escape", () => {
     expect(escapeCsvField("ธรรมดา")).toBe("ธรรมดา");
+  });
+});
+
+describe("csvFilteredFilename", () => {
+  it("ใส่วันที่ส่งออกในชื่อไฟล์", () => {
+    expect(csvFilteredFilename("2026-12-05")).toBe("expense-filtered-2026-12-05.csv");
   });
 });
 

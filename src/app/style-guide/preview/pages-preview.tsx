@@ -135,9 +135,10 @@ export function PagesPreview({ theme }: { theme: "light" | "dark" | null }) {
         <h2 className="mb-3 mt-10 text-xl font-semibold">ฟอร์มเพิ่มแบบเร็ว</h2>
         <Card className="max-w-md"><TransactionForm categories={cats} today={today} frequentIds={["c-food", "c-travel"]} onCancel={() => {}} /></Card>
         <h2 className="mb-3 mt-10 text-xl font-semibold">หน้ารายการ</h2>
-        <div className="mb-3 flex justify-end"><ExportCsv currentMonth="2026-12" /></div>
-        <div className="mb-4"><TransactionFilters filters={{ ...EMPTY_FILTERS, type: "expense", range: "month" }} categories={cats} /></div>
-        <TransactionList transactions={txs} categories={cats} slots={slots} today={today} totals={{ count: 7, income: 36500, expense: 29500 }} />
+        <TransactionFilters filters={{ ...EMPTY_FILTERS, type: "expense", range: "month", categories: [cats[0].id], min: 100 }} categories={cats}>
+          <div className="mb-3 flex justify-end"><ExportCsv filters={{ ...EMPTY_FILTERS, type: "expense", range: "month" }} count={7} /></div>
+          <TransactionList transactions={txs} categories={cats} slots={slots} today={today} totals={{ count: 7, income: 36500, expense: 29500 }} />
+        </TransactionFilters>
       </main>
       <QuickAddFab />
       <BottomNav />

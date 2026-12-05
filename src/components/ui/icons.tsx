@@ -184,3 +184,15 @@ export const TagIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Zm4-5h.01" />
   </Svg>
 );
+
+export const FilterIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </Svg>
+);
+export const SearchIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4.2-4.2" />
+  </Svg>
+);

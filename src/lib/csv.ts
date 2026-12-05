@@ -68,6 +68,11 @@ export function buildTransactionsCsv(
   return UTF8_BOM + lines.join("\r\n") + "\r\n";
 }
 
+/** ไฟล์ที่ส่งออกตามตัวกรอง → "expense-filtered-2026-12-05.csv" (วันที่ส่งออก ตามเวลาไทย) */
+export function csvFilteredFilename(today: string): string {
+  return `expense-filtered-${today}.csv`;
+}
+
 /** "2026-11" → "expense-2026-11.csv", ทั้งหมด → "expense-all.csv" */
 export function csvFilename(month: string | null): string {
   return `expense-${month ?? "all"}.csv`;

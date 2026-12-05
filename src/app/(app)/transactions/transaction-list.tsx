@@ -30,13 +30,15 @@ type Props = {
   today: string;
   /** ยอดรวมของ "ผลที่กรอง" ทั้งหมด (ไม่ใช่แค่ที่แสดง) — null = ไม่ได้กรอง ไม่แสดงสรุป */
   totals: FilteredTotals | null;
+  /** true = ไม่จัดกลุ่มตามวัน (เรียงตามจำนวนเงิน — ลำดับในหน้าไม่ใช่ลำดับวัน) แสดงวันที่ในแต่ละแถวแทน */
+  flat?: boolean;
 };
 
 const NO_PENDING: ReadonlySet<string> = new Set();
 /** ระยะเวลาแอนิเมชันหุบออก (ต้องตรงกับ duration ใน class ด้านล่าง) */
 const LEAVE_MS = 240;
 
-export function TransactionList({ transactions: all, categories, slots, today, totals }: Props) {
+export function TransactionList({ transactions: all, categories, slots, today, totals, flat = false }: Props) {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const toast = useToast();
   // รายการที่เพิ่งลบและยังเลิกทำได้ — ซ่อนไว้ก่อน
@@ -122,7 +124,9 @@ export function TransactionList({ transactions: all, categories, slots, today, t
     );
   }
 
-  const groups = groupByDay(transactions, today);
+  const groups = flat
+    ? [{ date: "flat", label: "เรียงตามจำนวนเงิน", income: 0, expense: 0, net: 0, items: transactions }]
+    : groupByDay(transactions, today);
   // ลำดับรวมของรายการ (ข้ามกลุ่มวัน) ไว้ทยอยแสดง
   const order = new Map(transactions.map((t, i) => [t.id, i]));
 
@@ -178,6 +182,7 @@ export function TransactionList({ transactions: all, categories, slots, today, t
                         {nameOf(t)}
                         {t.recurring_id && <RecurringBadge />}
                       </p>
+                      {flat && <p className="text-sm text-ink-soft">{formatThaiDate(t.occurred_on)}</p>}
                       {t.note && <p className="truncate text-sm text-ink-soft">{t.note}</p>}
                     </div>
                     <AmountText t={t} />
@@ -226,6 +231,7 @@ export function TransactionList({ transactions: all, categories, slots, today, t
                         <CategoryTile name={nameOf(t)} type={t.type} slot={slotOf(t)} icon={iconOf(t)} />
                         {nameOf(t)}
                         {t.recurring_id && <RecurringBadge />}
+                        {flat && <span className="font-normal text-ink-soft">{formatThaiDate(t.occurred_on)}</span>}
                       </span>
                     </td>
                     <td className="max-w-xs truncate px-4 py-2.5 text-ink-soft" title={t.note ?? undefined}>

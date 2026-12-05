@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const NOTICES: Record<string, string> = {
-  link_expired: "ลิงก์ตั้งรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่",
+  link_expired: "ลิงก์หมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่",
 };
 
 async function FormWithNotice({ searchParams }: PageProps<"/forgot-password">) {

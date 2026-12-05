@@ -5,7 +5,8 @@ import { HOME_PATH, safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * ปลายทางของลิงก์ในอีเมลจาก Supabase Auth: ยืนยันสมัคร, ตั้งรหัสผ่านใหม่, ยืนยันเปลี่ยนอีเมล
+ * ปลายทางของลิงก์ในอีเมลจาก Supabase Auth: ยืนยันสมัคร, ยืนยันเปลี่ยนอีเมล
+ * (ลิงก์ตั้งรหัสผ่านใหม่ไปที่หน้า /auth/confirm ซึ่งต้องกดปุ่มก่อนจึงยืนยัน token — กันตัวสแกนลิงก์ของอีเมลใช้ token ทิ้ง)
  * รองรับทั้งแบบ PKCE (?code=...) และแบบ token hash (?token_hash=...&type=...)
  * ?next=/path → ไปหน้านั้นหลังสำเร็จ (รับเฉพาะ path ภายในเว็บ กัน open redirect)
  */
@@ -23,11 +24,11 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) console.error("[auth:confirm] exchange", error.code, error.message);
+    if (error) console.error("[auth:callback] exchange", error.code);
     ok = !error;
   } else if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (error) console.error("[auth:confirm] verifyOtp", error.code, error.message);
+    if (error) console.error("[auth:callback] verifyOtp", error.code);
     ok = !error;
   }
 

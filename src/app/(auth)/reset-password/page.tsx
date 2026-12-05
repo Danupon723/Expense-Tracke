@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 /**
  * เข้าได้โดยไม่ต้อง login (proxy ปล่อยผ่าน) แต่ฟอร์มใช้ได้เฉพาะเมื่อมี session
- * จากลิงก์ในอีเมล (/auth/confirm แลก code เป็น session แล้วพามาที่นี่) — ตรวจ JWT ฝั่ง server
+ * จากลิงก์ในอีเมล (/auth/confirm ยืนยัน token เป็น session แล้วพามาที่นี่) — ตรวจ JWT ฝั่ง server
  */
 async function ResetContent() {
   const user = await getUser();

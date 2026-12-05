@@ -76,7 +76,7 @@ export async function changeEmail(
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser(
     { email: parsed.data.email },
-    { emailRedirectTo: `${origin}/auth/confirm?next=/account` },
+    { emailRedirectTo: `${origin}/auth/callback?next=/account` },
   );
   if (error) return { error: toThaiAuthError(error) };
 

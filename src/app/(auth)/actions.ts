@@ -61,7 +61,7 @@ export async function signup(
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${origin}/auth/confirm` },
+    options: { emailRedirectTo: `${origin}/auth/callback` },
   });
   if (error) return { error: toThaiAuthError(error), email };
 
@@ -101,7 +101,7 @@ export async function forgotPassword(
   const origin = await requestOrigin();
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    // ลิงก์ในอีเมล → /auth/confirm (แลก code เป็น session ชั่วคราว) → /reset-password
+    // ลิงก์ในอีเมล → /auth/confirm (หน้ามีปุ่ม กดแล้วจึงยืนยัน token เป็น session ชั่วคราว) → /reset-password
     redirectTo: `${origin}/auth/confirm?next=/reset-password`,
   });
   // ไม่บอกผลจริง (แม้แต่ error เช่น rate limit) เพื่อไม่ให้เดาได้ว่าอีเมลไหนมีบัญชี — log ไว้ดูฝั่ง server

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { LogoMark } from "@/components/app-logo";
-import { InstallAppButton } from "@/components/install-app-button";
 import { QuickAddButton } from "@/components/quick-add/quick-add-trigger";
 import { PrivacyToggle } from "@/components/privacy-toggle";
+import { ThemeButton } from "@/components/theme-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/components/user-menu";
@@ -24,15 +24,16 @@ export function TopBar() {
         <Link href="/dashboard" aria-label="Expense Tracker — ไปหน้าแดชบอร์ด" className="rounded-lg lg:hidden">
           <LogoMark />
         </Link>
-        <QuickAddButton showShortcut className="hidden lg:inline-flex" />
+        <QuickAddButton showShortcut className="max-lg:hidden" />
 
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="lg:hidden">
-            <InstallAppButton iconOnly />
+        <div className="flex shrink-0 items-center gap-2">
+          {/* มือถือ: ปุ่มสลับธีม + อวาตาร์ (ซ่อนยอดเงิน/ติดตั้งแอปอยู่ในเมนูอวาตาร์) · จอ lg ขึ้นไป: กลุ่มปุ่มธีม + ซ่อนยอดเงิน */}
+          <ThemeButton className="lg:hidden" />
+          <div className="hidden lg:block">
+            <ThemeToggle compact />
           </div>
-          <ThemeToggle compact />
-          <PrivacyToggle />
-          <Suspense fallback={<Skeleton className="h-10 w-12 rounded-xl sm:w-48" />}>
+          <PrivacyToggle className="max-lg:hidden" />
+          <Suspense fallback={<Skeleton className="size-10 rounded-xl sm:h-10 sm:w-48" />}>
             <UserMenuLoader />
           </Suspense>
         </div>

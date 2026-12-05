@@ -9,7 +9,7 @@ import { CheckIcon, CloseIcon, ErrorIcon, InfoIcon, WarningIcon } from "./icons"
 export type ToastTone = "success" | "danger" | "warning" | "info";
 type ToastAction = { label: string; onClick: () => void };
 type ToastInput = { tone?: ToastTone; title: string; description?: string; duration?: number; action?: ToastAction };
-type ToastItem = Required<Pick<ToastInput, "tone" | "title" | "duration">> & { id: number; description?: string; action?: ToastAction };
+type ToastItem = Required<Pick<ToastInput, "tone" | "title" | "duration">> & { id: number; description?: string; action?: ToastAction; closing?: boolean };
 
 const TONE: Record<ToastTone, { cls: string; icon: ReactNode; label: string }> = {
   success: { cls: "border-success-200 text-success-800", icon: <CheckIcon className="size-5" />, label: "สำเร็จ" },
@@ -37,7 +37,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
 
-  const dismiss = useCallback((id: number) => setItems((xs) => xs.filter((x) => x.id !== id)), []);
+  // ปิดแล้วเล่นแอนิเมชันออก ~180ms ก่อนถอดออกจริง
+  const dismiss = useCallback((id: number) => {
+    setItems((xs) => xs.map((x) => (x.id === id ? { ...x, closing: true } : x)));
+    window.setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 180);
+  }, []);
   const show = useCallback((t: ToastInput) => {
     const id = nextId.current++;
     setItems((xs) => [
@@ -84,7 +88,8 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: numbe
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       className={cn(
-        "pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-xl border bg-surface p-4 shadow-pop",
+        "pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-surface p-4 shadow-pop",
+        item.closing ? "animate-toast-out" : "animate-toast-in",
         tone.cls,
       )}
     >

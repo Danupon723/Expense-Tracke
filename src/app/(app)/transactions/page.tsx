@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { QuickAddButton } from "@/components/quick-add/quick-add-trigger";
 import { LoadError } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
@@ -106,7 +105,6 @@ async function TransactionsContent({ searchParams }: PageProps<"/transactions">)
               ? `${transactions.length} รายการล่าสุด จัดกลุ่มตามวัน พร้อมยอดรวมของแต่ละวัน`
               : "บันทึกรายรับรายจ่ายของคุณที่นี่"
         }
-        actions={<QuickAddButton showShortcut className="hidden lg:inline-flex" />}
       />
 
       <div className="mb-4">

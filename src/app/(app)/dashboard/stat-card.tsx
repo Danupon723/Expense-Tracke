@@ -4,6 +4,7 @@ import { Amount } from "@/components/amount";
 import { Card } from "@/components/ui/card";
 import { ArrowDownIcon, ArrowUpIcon, ExpenseIcon, IncomeIcon, MinusIcon, WalletIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
+import { staggerStyle } from "@/lib/stagger";
 import type { Change } from "@/lib/dashboard";
 
 const KIND = {
@@ -25,6 +26,7 @@ export function StatCard({
   prevLabel,
   goodWhenUp,
   note,
+  index = 0,
 }: {
   kind: keyof typeof KIND;
   label: string;
@@ -33,10 +35,12 @@ export function StatCard({
   prevLabel: string;
   goodWhenUp: boolean;
   note?: string;
+  /** ลำดับการ์ด (ไว้ทยอยแสดง) */
+  index?: number;
 }) {
   const k = KIND[kind];
   return (
-    <Card className={cn(kind === "balance" && "border-brand-200 bg-brand-50")}>
+    <Card lift style={staggerStyle(index)} className={cn("stagger", kind === "balance" && "border-brand-200 bg-brand-50")}>
       <p className="flex items-center gap-2 text-sm font-medium text-ink-soft">
         <span aria-hidden className={cn("flex size-7 items-center justify-center rounded-lg", k.tile)}>
           {k.icon}
@@ -44,7 +48,7 @@ export function StatCard({
         {label}
       </p>
       <p className={cn("mt-3 text-3xl font-semibold tracking-tight", k.value)}>
-        <Amount value={value} />
+        <Amount value={value} countUp />
       </p>
       {note && (
         <p className="mt-1 flex items-center gap-1 text-sm font-medium text-danger-700">

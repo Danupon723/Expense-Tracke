@@ -60,14 +60,16 @@ export function Modal({
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       className={cn(
-        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-black/50 open:animate-dialog-in",
+        // มือถือ: bottom sheet (ชิดขอบล่าง เต็มความกว้าง เลื่อนขึ้น) · sm ขึ้นไป: กล่องกลางจอ fade + scale
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-black/50 backdrop:animate-fade-in open:animate-dialog-in",
+        "max-sm:mb-0 max-sm:mt-auto max-sm:max-h-[92dvh] max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:open:animate-sheet-in",
         size === "sm" && "max-w-sm",
         size === "md" && "max-w-md",
         size === "lg" && "max-w-2xl",
       )}
     >
       {open && (
-        <div className="p-6">
+        <div className="p-6 max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h2 id={titleId} className="text-lg font-semibold text-ink">

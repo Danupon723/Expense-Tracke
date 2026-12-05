@@ -6,7 +6,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-progress";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium press disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-progress";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "bg-brand-700 text-white hover:bg-brand-800",

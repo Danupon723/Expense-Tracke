@@ -11,6 +11,7 @@ import { Notice } from "@/components/ui/notice";
 import { useToast } from "@/components/ui/toast";
 import type { BudgetUsage } from "@/lib/budget";
 import { formatTHB } from "@/lib/format";
+import { staggerStyle } from "@/lib/stagger";
 
 import { deleteBudget, saveBudget } from "./actions";
 
@@ -21,10 +22,12 @@ type Props = {
   usage: BudgetUsage | null;
   /** ช่องสีของหมวด (ไว้ทำไอคอนหมวด) */
   slot?: number | null;
+  /** ลำดับการ์ด (ไว้ทยอยแสดง) */
+  index?: number;
 };
 
 /** 1 แถวต่อหมวดรายจ่าย: แสดงการใช้งบเดือนนี้ + ตั้ง/แก้/ลบงบ */
-export function BudgetEditor({ categoryId, name, budget, usage, slot = null }: Props) {
+export function BudgetEditor({ categoryId, name, budget, usage, slot = null, index = 0 }: Props) {
   const toast = useToast();
   const [amount, setAmount] = useState(budget ? budget.amount.toFixed(2) : "");
   const [message, setMessage] = useState<{ kind: "error" | "success"; text: string } | null>(null);
@@ -62,7 +65,7 @@ export function BudgetEditor({ categoryId, name, budget, usage, slot = null }: P
   }
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
+    <li style={staggerStyle(index)} className="stagger lift rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
       {usage ? (
         <BudgetProgress name={name} usage={usage} tileSlot={slot} />
       ) : (

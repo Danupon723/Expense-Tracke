@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { formatThaiDate, formatTHB } from "@/lib/format";
 import { groupByDay } from "@/lib/group-days";
+import { staggerStyle } from "@/lib/stagger";
 import { subtractRows, type FilteredTotals } from "@/lib/tx-filters";
 import type { Category, Transaction } from "@/types/database";
 
@@ -32,13 +33,18 @@ type Props = {
 };
 
 const NO_PENDING: ReadonlySet<string> = new Set();
+/** ระยะเวลาแอนิเมชันหุบออก (ต้องตรงกับ duration ใน class ด้านล่าง) */
+const LEAVE_MS = 240;
 
 export function TransactionList({ transactions: all, categories, slots, today, totals }: Props) {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const toast = useToast();
   // รายการที่เพิ่งลบและยังเลิกทำได้ — ซ่อนไว้ก่อน
   const pending = useSyncExternalStore(pendingDeletes.subscribe, pendingDeletes.snapshot, () => NO_PENDING);
-  const transactions = all.filter((t) => !pending.has(t.id));
+  // รายการที่เพิ่งลบจะ "หุบออก" ~240ms ก่อนถอดออกจากหน้าจอ (ระหว่างนั้นยังเรนเดอร์อยู่แต่ไม่รับการกด)
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(NO_PENDING);
+  const transactions = all.filter((t) => !pending.has(t.id) || leaving.has(t.id));
+  const isLeaving = (t: Transaction) => pending.has(t.id);
 
   const catById = new Map(categories.map((c) => [c.id, c]));
   const nameOf = (t: Transaction) => (t.category_id && catById.get(t.category_id)?.name) || "ไม่ระบุหมวดหมู่";
@@ -47,6 +53,16 @@ export function TransactionList({ transactions: all, categories, slots, today, t
   /** ลบแบบเลิกทำได้: ซ่อนรายการทันที แล้วรอ UNDO_MS ก่อนลบจริง (ไม่ต้องยืนยัน) */
   function removeWithUndo(t: Transaction) {
     const label = nameOf(t);
+    setLeaving((s) => new Set(s).add(t.id));
+    window.setTimeout(
+      () =>
+        setLeaving((s) => {
+          const n = new Set(s);
+          n.delete(t.id);
+          return n;
+        }),
+      LEAVE_MS,
+    );
     pendingDeletes.schedule(
       t.id,
       async () => {
@@ -106,6 +122,8 @@ export function TransactionList({ transactions: all, categories, slots, today, t
   }
 
   const groups = groupByDay(transactions, today);
+  // ลำดับรวมของรายการ (ข้ามกลุ่มวัน) ไว้ทยอยแสดง
+  const order = new Map(transactions.map((t, i) => [t.id, i]));
 
   // ข้อความที่ screen reader อ่าน ให้รู้ว่าปุ่มเป็นของรายการไหน
   const describe = (t: Transaction) => `${nameOf(t)} ${formatTHB(t.amount)} วันที่ ${formatThaiDate(t.occurred_on)}`;
@@ -141,7 +159,17 @@ export function TransactionList({ transactions: all, categories, slots, today, t
             <DayHeading label={g.label} income={g.income} expense={g.expense} />
             <ul className="mt-2 space-y-2">
               {g.items.map((t) => (
-                <li key={t.id} className="rounded-xl border border-line bg-surface p-3 shadow-card">
+                <li
+                  key={t.id}
+                  style={staggerStyle(order.get(t.id) ?? 0)}
+                  aria-hidden={isLeaving(t) || undefined}
+                  className={cn(
+                    "stagger grid transition-[grid-template-rows,opacity,transform] duration-[240ms] ease-in motion-reduce:transition-none",
+                    isLeaving(t) ? "pointer-events-none grid-rows-[0fr] translate-x-6 opacity-0" : "grid-rows-[1fr]",
+                  )}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                  <div className="rounded-xl border border-line bg-surface p-3 shadow-card">
                   <div className="flex items-center gap-3">
                     <CategoryTile name={nameOf(t)} type={t.type} slot={slotOf(t)} recurring={Boolean(t.recurring_id)} />
                     <div className="min-w-0 flex-1">
@@ -154,6 +182,8 @@ export function TransactionList({ transactions: all, categories, slots, today, t
                     <AmountText t={t} />
                   </div>
                   <div className="mt-2 border-t border-line pt-1">{actions(t)}</div>
+                  </div>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -182,7 +212,14 @@ export function TransactionList({ transactions: all, categories, slots, today, t
               </tr>
               {g.items.map((t) => (
                 <Fragment key={t.id}>
-                  <tr className="border-t border-line first:border-0 hover:bg-sunken/60">
+                  <tr
+                    style={staggerStyle(order.get(t.id) ?? 0)}
+                    aria-hidden={isLeaving(t) || undefined}
+                    className={cn(
+                      "stagger border-t border-line transition-[opacity,transform] duration-[240ms] first:border-0 hover:bg-sunken/60 motion-reduce:transition-none",
+                      isLeaving(t) && "pointer-events-none translate-x-6 opacity-0",
+                    )}
+                  >
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <span className="flex items-center gap-3 font-medium text-ink">
                         <CategoryTile name={nameOf(t)} type={t.type} slot={slotOf(t)} />

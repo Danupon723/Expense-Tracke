@@ -63,6 +63,10 @@ export function setThemePreference(preference: ThemePreference) {
   } catch {
     // บันทึกไม่ได้ก็ยังเปลี่ยนธีมในหน้านี้ได้ (แค่ไม่จำค่า)
   }
+  // ใส่ class ชั่วคราวให้สี background/ข้อความ/เส้นขอบเปลี่ยนนุ่มๆ (เฉพาะตอนผู้ใช้กดสลับเอง ไม่ใช่ตอนโหลดหน้า)
+  const root = document.documentElement;
+  root.classList.add("theme-anim");
+  window.setTimeout(() => root.classList.remove("theme-anim"), 300);
   apply();
   notify();
 }

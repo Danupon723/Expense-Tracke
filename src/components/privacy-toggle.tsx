@@ -26,3 +26,14 @@ export function PrivacyToggle({ className }: { className?: string }) {
     </button>
   );
 }
+
+/** รายการในเมนูผู้ใช้ (มือถือ) — ซ่อน/แสดงยอดเงิน */
+export function PrivacyMenuItem({ className }: { className?: string }) {
+  const hidden = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return (
+    <button type="button" role="menuitemcheckbox" aria-checked={hidden} onClick={() => setHidden(!hidden)} className={className}>
+      {hidden ? <EyeOffIcon className="size-4 text-ink-soft" /> : <EyeIcon className="size-4 text-ink-soft" />}
+      {hidden ? "แสดงยอดเงิน" : "ซ่อนยอดเงิน"}
+    </button>
+  );
+}

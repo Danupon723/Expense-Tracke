@@ -1,8 +1,8 @@
 import { cn } from "@/lib/cn";
 
-/** กล่องเทาจางๆ แทนเนื้อหาที่กำลังโหลด (กะพริบเบาๆ; ปิดแอนิเมชันเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว) */
+/** กล่องเทาจางๆ แทนเนื้อหาที่กำลังโหลด (มีแถบแสงวิ่งผ่าน; ปิดเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว) */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-shimmer rounded-lg bg-sunken", className)} />;
+  return <div aria-hidden className={cn("skeleton rounded-lg bg-sunken", className)} />;
 }
 
 export function SkeletonText({ lines = 3, className }: { lines?: number; className?: string }) {

@@ -7,11 +7,12 @@ export function Card({
   className,
   padded = true,
   as: Tag = "div",
+  lift = false,
   ...rest
-}: HTMLAttributes<HTMLElement> & { padded?: boolean; as?: "div" | "section" }) {
+}: HTMLAttributes<HTMLElement> & { padded?: boolean; as?: "div" | "section"; /** ยกขึ้นเล็กน้อยตอน hover */ lift?: boolean }) {
   return (
     <Tag
-      className={cn("rounded-2xl border border-line bg-surface shadow-card", padded && "p-card", className)}
+      className={cn("rounded-2xl border border-line bg-surface shadow-card", padded && "p-card", lift && "lift", className)}
       {...rest}
     />
   );

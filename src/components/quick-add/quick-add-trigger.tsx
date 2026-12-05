@@ -36,8 +36,9 @@ export function QuickAddFab() {
       onClick={openQuickAdd}
       aria-haspopup="dialog"
       className={cn(
-        "fixed right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-pop transition-transform hover:bg-brand-800 active:scale-95 lg:hidden",
-        "bottom-[calc(5rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))]",
+        // bottom = ความสูงแถบเมนูล่าง (4rem + เส้นขอบ 1px + safe area) + 16px — อยู่เหนือแถบเมนูเสมอ
+        "fab fixed z-30 inline-flex size-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-pop hover:bg-brand-800 lg:hidden",
+        "bottom-[calc(4rem+1px+1rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))]",
       )}
     >
       <PlusIcon className="size-7" />

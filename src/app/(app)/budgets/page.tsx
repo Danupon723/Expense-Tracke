@@ -87,11 +87,12 @@ async function BudgetsContent() {
         </Link>
       </p>
       <ul className="grid gap-3 md:grid-cols-2">
-        {categories.map((c) => {
+        {categories.map((c, i) => {
           const row = rows.get(c.id);
           return (
             <BudgetEditor
               key={c.id}
+              index={i}
               categoryId={c.id}
               name={c.name}
               budget={row ? { id: row.id, amount: row.budget } : null}

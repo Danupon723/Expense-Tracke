@@ -5,6 +5,9 @@ import { BudgetProgress } from "@/components/budget-progress";
 import { PrivacyToggle } from "@/components/privacy-toggle";
 import { Sidebar } from "@/components/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeButton } from "@/components/theme-button";
+import { QuickAddButton } from "@/components/quick-add/quick-add-trigger";
+import { ExportCsv } from "../../(app)/transactions/export-csv";
 import { LogoMark } from "@/components/app-logo";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -74,15 +77,18 @@ export function PagesPreview({ theme }: { theme: "light" | "dark" | null }) {
       <header className="safe-top sticky top-0 z-20 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-gutter">
           <LogoMark className="lg:hidden" />
-          <div className="hidden lg:block" />
-          <div className="flex items-center gap-2">
-            <ThemeToggle compact />
-            <PrivacyToggle />
+          <QuickAddButton showShortcut className="max-lg:hidden" />
+          <div className="flex shrink-0 items-center gap-2">
+            <ThemeButton className="lg:hidden" />
+            <div className="hidden lg:block">
+              <ThemeToggle compact />
+            </div>
+            <PrivacyToggle className="max-lg:hidden" />
             <UserMenu email="somchai@example.com" />
           </div>
         </div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-gutter pb-28 pt-6 lg:pb-12">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-gutter pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 lg:pb-12">
         <PageHeader title="แดชบอร์ด" description="สรุปประจำเดือนธันวาคม 2569 (ข้อมูลจำลอง)" />
         <section className="grid gap-3 md:grid-cols-3">
           <StatCard kind="income" label="รายรับรวม" value={36500} change={percentChange(36500, 35000)} prevLabel="พฤศจิกายน 2569" goodWhenUp />
@@ -124,6 +130,7 @@ export function PagesPreview({ theme }: { theme: "light" | "dark" | null }) {
         <h2 className="mb-3 mt-10 text-xl font-semibold">ฟอร์มเพิ่มแบบเร็ว</h2>
         <Card className="max-w-md"><TransactionForm categories={cats} today={today} frequentIds={["c-food", "c-travel"]} onCancel={() => {}} /></Card>
         <h2 className="mb-3 mt-10 text-xl font-semibold">หน้ารายการ</h2>
+        <div className="mb-3 flex justify-end"><ExportCsv currentMonth="2026-12" /></div>
         <div className="mb-4"><TransactionFilters filters={{ ...EMPTY_FILTERS, type: "expense", range: "month" }} categories={cats} /></div>
         <TransactionList transactions={txs} categories={cats} slots={slots} today={today} totals={{ count: 7, income: 36500, expense: 29500 }} />
       </main>

@@ -22,18 +22,30 @@ function ShareIcon() {
 }
 
 /** ปุ่ม "ติดตั้งแอป" — แสดงเฉพาะเมื่อติดตั้งได้และยังไม่ได้เปิดเป็นแอป */
-export function InstallAppButton({ iconOnly = false, fullWidth = false }: { iconOnly?: boolean; fullWidth?: boolean }) {
+export function InstallAppButton({
+  iconOnly = false,
+  fullWidth = false,
+  menuItemClass,
+}: {
+  iconOnly?: boolean;
+  fullWidth?: boolean;
+  /** ใช้เป็นรายการในเมนู (role="menuitem") แทนปุ่มปกติ */
+  menuItemClass?: string;
+}) {
   const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [showIosHelp, setShowIosHelp] = useState(false);
   const [prompting, setPrompting] = useState(false);
 
   if (mode === "hidden") return null;
 
-  const cls = cn(
-    buttonClass({ variant: "secondary", size: "sm", fullWidth }),
-    "border-brand-200 text-brand-800 hover:bg-brand-50",
-    iconOnly && "size-10 px-0",
-  );
+  const cls = menuItemClass
+    ? menuItemClass
+    : cn(
+        buttonClass({ variant: "secondary", size: "sm", fullWidth }),
+        "border-brand-200 text-brand-800 hover:bg-brand-50",
+        iconOnly && "size-10 px-0",
+      );
+  const role = menuItemClass ? "menuitem" : undefined;
   const label = <span className={iconOnly ? "sr-only" : undefined}>ติดตั้งแอป</span>;
 
   async function handleInstall() {
@@ -47,8 +59,8 @@ export function InstallAppButton({ iconOnly = false, fullWidth = false }: { icon
 
   if (mode === "prompt") {
     return (
-      <button type="button" onClick={handleInstall} disabled={prompting} className={cls}>
-        <DownloadIcon />
+      <button type="button" role={role} onClick={handleInstall} disabled={prompting} className={cls}>
+        <DownloadIcon className={menuItemClass ? "size-4 text-ink-soft" : undefined} />
         {label}
       </button>
     );
@@ -59,11 +71,12 @@ export function InstallAppButton({ iconOnly = false, fullWidth = false }: { icon
     <>
       <button
         type="button"
+        role={role}
         onClick={() => setShowIosHelp(true)}
         aria-haspopup="dialog"
         className={cls}
       >
-        <DownloadIcon />
+        <DownloadIcon className={menuItemClass ? "size-4 text-ink-soft" : undefined} />
         {label}
       </button>
       <Modal open={showIosHelp} title="ติดตั้งแอปบน iPhone / iPad" onClose={() => setShowIosHelp(false)}>

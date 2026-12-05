@@ -4,6 +4,7 @@ import { Amount } from "@/components/amount";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon, TagIcon, WalletIcon, CalendarIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
+import { staggerStyle } from "@/lib/stagger";
 import { expenseChangeText, savingsRateText, type Insights } from "@/lib/insights";
 
 /**
@@ -68,7 +69,7 @@ export function InsightsCard({ insights, monthLabel }: { insights: Insights; mon
   if (items.length === 0) return null;
 
   return (
-    <Card as="section" aria-labelledby="insights-heading" className="mt-6">
+    <Card as="section" aria-labelledby="insights-heading" lift style={staggerStyle(3)} className="stagger mt-6">
       <CardHeader title={<span id="insights-heading">ข้อมูลเชิงลึกเดือน{monthLabel}</span>} />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((i) => (

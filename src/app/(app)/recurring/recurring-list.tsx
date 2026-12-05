@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { formatThaiDate, formatTHB } from "@/lib/format";
 import { describeSchedule, nextOccurrence, relativeDays } from "@/lib/recurring";
+import { staggerStyle } from "@/lib/stagger";
 import type { Category, Recurring } from "@/types/database";
 
 import { deleteRecurring, setRecurringActive } from "./actions";
@@ -75,7 +76,7 @@ export function RecurringList({ items, categories, slots, today }: Props) {
       {error && <Notice tone="danger" className="mb-3">{error}</Notice>}
 
       <ul className="space-y-3">
-        {items.map((r) => {
+        {items.map((r, i) => {
           const next = nextOccurrence(r, today);
           const ended = r.is_active && !next;
           const income = r.type === "income";
@@ -83,8 +84,9 @@ export function RecurringList({ items, categories, slots, today }: Props) {
           return (
             <li
               key={r.id}
+              style={staggerStyle(i)}
               className={cn(
-                "rounded-2xl border bg-surface p-4 shadow-card sm:p-5",
+                "stagger lift rounded-2xl border bg-surface p-4 shadow-card sm:p-5",
                 r.is_active && !ended ? "border-line" : "border-dashed border-line-strong shadow-none",
               )}
             >

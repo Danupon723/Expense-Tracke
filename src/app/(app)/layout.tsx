@@ -17,7 +17,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 animate-page-in px-gutter pb-28 pt-6 outline-none sm:pt-8 lg:pb-12"
+        className="mx-auto w-full max-w-6xl flex-1 px-gutter pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:pt-8 lg:pb-12"
       >
         {children}
       </main>

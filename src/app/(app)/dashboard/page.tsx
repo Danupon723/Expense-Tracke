@@ -32,6 +32,7 @@ import {
   summarize,
   type TxLike,
 } from "@/lib/dashboard";
+import { staggerStyle } from "@/lib/stagger";
 import { formatThaiDate, todayInBangkok } from "@/lib/format";
 import { buildInsights } from "@/lib/insights";
 import { generateDueRecurring } from "@/lib/recurring-data";
@@ -157,6 +158,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
 
       <section aria-label="สรุปยอด" className="grid gap-3 md:grid-cols-3">
         <StatCard
+          index={0}
           kind="income"
           label="รายรับรวม"
           value={totals.income}
@@ -165,6 +167,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
           goodWhenUp
         />
         <StatCard
+          index={1}
           kind="expense"
           label="รายจ่ายรวม"
           value={totals.expense}
@@ -173,6 +176,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
           goodWhenUp={false}
         />
         <StatCard
+          index={2}
           kind="balance"
           label="คงเหลือ"
           value={totals.balance}
@@ -194,14 +198,19 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
         <EmptyState
           className="mt-6"
           title={`ยังไม่มีรายการในเดือน${monthLabel}`}
-          description="บันทึกรายรับหรือรายจ่ายรายการแรก แล้วสรุปและกราฟจะปรากฏที่นี่"
+          description={
+            <>
+              บันทึกรายรับหรือรายจ่ายรายการแรก แล้วสรุปและกราฟจะปรากฏที่นี่
+              <span className="lg:hidden"> — กดปุ่ม + มุมขวาล่างเพื่อเริ่ม</span>
+            </>
+          }
           action={
-            <QuickAddButton />
+            <QuickAddButton className="max-lg:hidden" />
           }
         />
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <Card as="section" aria-labelledby="donut-heading" className="min-w-0">
+          <Card as="section" aria-labelledby="donut-heading" lift style={staggerStyle(4)} className="stagger min-w-0">
             <CardHeader title={<span id="donut-heading">สัดส่วนรายจ่ายตามหมวดหมู่</span>} />
             {slices.length > 0 ? (
               <ExpenseDonut slices={slices} total={totals.expense} />
@@ -211,7 +220,7 @@ async function DashboardContent({ searchParams }: PageProps<"/dashboard">) {
           </Card>
 
           {hasBarData && (
-            <Card as="section" aria-labelledby="bars-heading" className="min-w-0">
+            <Card as="section" aria-labelledby="bars-heading" lift style={staggerStyle(5)} className="stagger min-w-0">
               <CardHeader
                 title={<span id="bars-heading">รายรับ vs รายจ่าย {MONTHS_IN_BAR_CHART} เดือนล่าสุด</span>}
                 description={`${formatThaiMonth(months[0], "short")} – ${formatThaiMonth(month, "short")}`}
@@ -240,7 +249,7 @@ function RecentSection({
   slotOf: Map<string, number>;
 }) {
   return (
-    <Card as="section" aria-labelledby="recent-heading" className="min-w-0">
+    <Card as="section" aria-labelledby="recent-heading" lift style={staggerStyle(6)} className="stagger min-w-0">
       <CardHeader
         title={<span id="recent-heading">รายการล่าสุด</span>}
         action={
@@ -295,7 +304,7 @@ function BudgetSection({
   const warning = rows.filter((r) => r.status === "warning").length;
 
   return (
-    <Card as="section" aria-labelledby="budget-heading" className="min-w-0">
+    <Card as="section" aria-labelledby="budget-heading" lift style={staggerStyle(7)} className="stagger min-w-0">
       <CardHeader
         title={<span id="budget-heading">งบประมาณ</span>}
         description={rows.length > 0 ? `เดือน${monthLabel}` : undefined}

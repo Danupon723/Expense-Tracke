@@ -22,6 +22,21 @@ import { CHART_CHROME, categoryColor, seriesColors } from "@/lib/chart-colors";
 import type { CategorySlice, MonthBar } from "@/lib/dashboard";
 import { formatTHB } from "@/lib/format";
 
+// เล่นแอนิเมชันกราฟตอนเข้าหน้า ยกเว้นผู้ใช้ตั้ง "ลดการเคลื่อนไหว" ในระบบ
+const REDUCED = "(prefers-reduced-motion: reduce)";
+function useAnimateCharts() {
+  const reduced = useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(REDUCED);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  );
+  return !reduced;
+}
+
 // ข้อความใช้สีตัวอักษร (zinc) เสมอ — สีของ series ใช้กับ "เครื่องหมาย" เท่านั้น
 // สีขึ้นกับธีม (สว่าง/มืด) — Recharts ต้องการค่าสีจริงใน attribute จึงอ่านธีมจาก store
 function useChartTheme() {
@@ -47,6 +62,7 @@ function Swatch({ color }: { color: string }) {
 
 export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total: number }) {
   const { theme, chrome } = useChartTheme();
+  const animate = useAnimateCharts();
   return (
     <div className="grid items-center gap-6 sm:grid-cols-[200px_1fr] lg:grid-cols-1 xl:grid-cols-[200px_1fr]">
       <div
@@ -66,7 +82,9 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
               endAngle={-270}
               stroke={chrome.surface}
               strokeWidth={2}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationDuration={800}
+              animationEasing="ease-out"
             >
               {slices.map((s) => (
                 <Cell key={s.key} fill={categoryColor(s.colorSlot, theme)} />
@@ -131,6 +149,7 @@ export function ExpenseDonut({ slices, total }: { slices: CategorySlice[]; total
 
 export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
   const { chrome, series } = useChartTheme();
+  const animate = useAnimateCharts();
   const SERIES = [
     { key: "income", name: "รายรับ", color: series.income },
     { key: "expense", name: "รายจ่าย", color: series.expense },
@@ -200,7 +219,9 @@ export function IncomeExpenseBars({ data }: { data: MonthBar[] }) {
                 fill={s.color}
                 radius={[4, 4, 0, 0]}
                 maxBarSize={28}
-                isAnimationActive={false}
+                isAnimationActive={animate}
+                animationDuration={700}
+                animationEasing="ease-out"
               />
             ))}
           </BarChart>

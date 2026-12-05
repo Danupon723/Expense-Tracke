@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { logout } from "@/app/(auth)/actions";
+import { InstallAppButton } from "@/components/install-app-button";
+import { PrivacyMenuItem } from "@/components/privacy-toggle";
 import { ChevronDownIcon, LogoutIcon, UserIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
@@ -26,7 +28,7 @@ export function UserMenu({ email }: { email: string }) {
         buttonRef.current?.focus();
       }
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        const items = [...(rootRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+        const items = [...(rootRef.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
         if (items.length === 0) return;
         e.preventDefault();
         const i = items.indexOf(document.activeElement as HTMLElement);
@@ -54,14 +56,14 @@ export function UserMenu({ email }: { email: string }) {
         aria-haspopup="menu"
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-10 items-center gap-2 rounded-xl border border-line-strong bg-surface pl-1 pr-2 text-ink transition-colors hover:bg-sunken sm:pr-3"
+        className="press inline-flex size-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface p-0 text-ink hover:bg-sunken sm:size-auto sm:h-10 sm:pl-1 sm:pr-3"
       >
         <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-brand-100 text-sm font-semibold text-brand-800">
           {initial}
         </span>
         <span className="hidden max-w-[11rem] truncate text-sm sm:block">{email}</span>
         <span className="sr-only sm:hidden">เมนูผู้ใช้</span>
-        <ChevronDownIcon className={cn("size-4 text-ink-soft transition-transform", open && "rotate-180")} />
+        <ChevronDownIcon className={cn("hidden size-4 text-ink-soft transition-transform sm:block", open && "rotate-180")} />
       </button>
 
       <div
@@ -82,6 +84,11 @@ export function UserMenu({ email }: { email: string }) {
           <UserIcon className="size-4 text-ink-soft" />
           บัญชีของฉัน
         </Link>
+        {/* มือถือ: ปุ่มที่ไม่มีที่ในแถบบน (จอ lg ขึ้นไปมีปุ่มในแถบบน/แถบข้างอยู่แล้ว) */}
+        <div className="lg:hidden">
+          <PrivacyMenuItem className={item} />
+          <InstallAppButton menuItemClass={item} />
+        </div>
         <form action={logout}>
           <button type="submit" role="menuitem" className={cn(item, "text-danger-700")}>
             <LogoutIcon className="size-4" />
